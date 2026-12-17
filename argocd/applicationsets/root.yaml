@@ -5,6 +5,10 @@ metadata:
   namespace: argocd
   annotations:
     argocd.argoproj.io/sync-options: Prune=false,Delete=false
+    # This ApplicationSet lives inside the `argocd` Application (step 1). Its health reads
+    # Progressing for as long as a rollout runs, so counting it would keep step 1 from ever
+    # turning Healthy, and the rollout would wait on itself forever.
+    argocd.argoproj.io/ignore-healthcheck: "true"
 spec:
   goTemplate: true
   goTemplateOptions: ["missingkey=error"]
