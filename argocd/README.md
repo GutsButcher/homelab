@@ -7,7 +7,7 @@ After the one-time bootstrap, every change to Argo CD itself goes through git.
 ```
 argocd/
 ├── kustomization.yaml     # entry point: the `argocd` Application renders this
-├── install/               # upstream install.yaml, pinned by commit + image digest
+├── install/               # upstream install.yaml, pinned to a release tag
 ├── configmaps/            # patches merged over upstream ConfigMaps: only our keys
 ├── projects/              # AppProjects
 └── applicationsets/       # root ApplicationSet: one Application per folder
@@ -83,11 +83,10 @@ Secret keeps the `secret-type` label Argo CD looks for.
 
 ## Upgrade Argo CD
 
-`install/kustomization.yaml` pins master commit `7ee4e49` (reports `v3.7.0+7ee4e49`):
-that's what was running at takeover. It's newer than `v3.6.7` and older than `v3.7.0-rc1`.
-To upgrade, point the `resources` URL at a release tag, for example
-`.../argo-cd/v3.7.0/manifests/install.yaml`. Release manifests reference a versioned image,
-so remove the `images:` digest pin in the same commit.
+`install/kustomization.yaml` pins the release manifest `v3.7.0-rc1`; its images carry the same tag.
+To upgrade, change the tag in that URL, for example
+`.../argo-cd/v3.7.0/manifests/install.yaml`. Release tags stay on quay.io for good; never pin
+an image pulled through `:latest`, because quay deletes old untagged builds.
 
 ## Safety
 
