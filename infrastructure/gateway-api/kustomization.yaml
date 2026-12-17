@@ -1,0 +1,10 @@
+# Gateway API on k3s's built-in Traefik.
+# The CRDs come from k3s itself (see CRDs/_gateway-api). Every resource here sets its own
+# namespace, so there's no `namespace:` field.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - traefik/helmchartconfig.yaml      # turn on Traefik's kubernetesGateway provider
+  - gatewayclass/gatewayclass.yaml    # GatewayClass "traefik"
+  - gateway/gateway.yaml              # Gateway "traefik-gateway" (kube-system)

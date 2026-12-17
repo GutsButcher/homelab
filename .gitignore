@@ -4,3 +4,5 @@
 .claude
 notes/
 test/
+# kustomize --enable-helm chart cache
+charts/

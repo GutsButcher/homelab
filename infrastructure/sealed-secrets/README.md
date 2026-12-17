@@ -1,129 +1,112 @@
 # Sealed Secrets
 
-Sealed Secrets provides a way to encrypt secrets that can be stored in Git repositories safely. The SealedSecret can only be decrypted by the controller running in the cluster.
+Encrypt Secrets so they're safe to commit to Git. Only the controller in the cluster can decrypt them.
 
-## Installation
+- **Controller**: `sealed-secrets-controller` in `kube-system`, deployed by Argo CD from `infra/sealed-secrets` (kustomize `helmCharts`, chart `2.22.0` → controller `0.41.2`)
+- **Public cert**: `infra/sealed-secrets/pub-cert.pem` — anyone can seal with it, offline
+- **Private keys**: Secret `sealed-secrets-key*` in `kube-system`, backed up in `pass` at `k8s/sealed-secrets/keys`
 
-The sealed-secrets controller is deployed automatically by Argo CD when changes are pushed to the main branch.
+> Argo CD needs `kustomize.buildOptions: --enable-helm` in `argocd-cm` to render the chart.
 
-## Usage
+## Install the kubeseal CLI
 
-### Install kubeseal CLI
-
-```bash
-# Download the latest release
-wget https://github.com/bitnami-labs/sealed-secrets/releases/download/v0.27.2/kubeseal-0.27.2-linux-amd64.tar.gz
-tar -xvzf kubeseal-0.27.2-linux-amd64.tar.gz
-sudo install -m 755 kubeseal /usr/local/bin/kubeseal
-
-# Or using brew on macOS
-brew install kubeseal
-```
-
-### Creating a Sealed Secret
-
-1. Create a regular Kubernetes secret manifest (do not apply it):
-```yaml
-apiVersion: v1
-kind: Secret
-metadata:
-  name: mysecret
-  namespace: default
-type: Opaque
-data:
-  username: YWRtaW4=  # base64 encoded
-  password: MWYyZDFlMmU2N2Rm  # base64 encoded
-```
-
-2. Seal the secret:
-```bash
-# Using the controller's public key
-kubeseal --format yaml < secret.yaml > sealedsecret.yaml
-
-# Or pipe from kubectl create secret
-echo -n mypassword | kubectl create secret generic mysecret --dry-run=client --from-file=password=/dev/stdin -o yaml | kubeseal -o yaml > sealedsecret.yaml
-```
-
-3. Apply the sealed secret:
-```bash
-kubectl apply -f sealedsecret.yaml
-```
-
-4. The controller will decrypt it and create the actual Secret resource.
-
-### Converting Existing Secrets
-
-For existing secrets in the cluster:
+Match the controller version:
 
 ```bash
-# Export existing secret
-kubectl get secret mysecret -n mynamespace -o yaml > secret.yaml
-
-# Seal it
-kubeseal --format yaml < secret.yaml > sealedsecret.yaml
-
-# Delete the original secret
-kubectl delete secret mysecret -n mynamespace
-
-# Apply the sealed secret
-kubectl apply -f sealedsecret.yaml
+V=0.41.2
+curl -fsSL "https://github.com/bitnami/sealed-secrets/releases/download/v$V/kubeseal-$V-linux-amd64.tar.gz" | tar -xz kubeseal
+sudo install -m 755 kubeseal /usr/local/bin/kubeseal && rm kubeseal
 ```
 
-### Scope
+## Seal a Secret
 
-By default, sealed secrets are scoped to namespace and name. This means:
-- A sealed secret can only be unsealed in the namespace it was sealed for
-- The name must match exactly
-
-To create cluster-wide or namespace-wide sealed secrets:
-```bash
-# Cluster-wide (can be unsealed in any namespace with any name)
-kubeseal --scope cluster-wide --format yaml < secret.yaml > sealedsecret.yaml
-
-# Namespace-wide (can be unsealed with any name in the specified namespace)
-kubeseal --scope namespace-wide --format yaml < secret.yaml > sealedsecret.yaml
-```
-
-### Troubleshooting
-
-Check controller logs:
-```bash
-kubectl logs -n sealed-secrets -l app.kubernetes.io/name=sealed-secrets
-```
-
-Get controller version:
-```bash
-kubeseal --version
-```
-
-### Backup
-
-The controller's private key is stored in a secret named `sealed-secrets-key` in the `sealed-secrets` namespace. This should be backed up securely as it's required to decrypt all sealed secrets.
+Run from the repo root. Never apply or commit the plain Secret.
 
 ```bash
-kubectl get secret -n sealed-secrets sealed-secrets-key -o yaml > sealed-secrets-key-backup.yaml
+CERT=infra/sealed-secrets/pub-cert.pem
+
+kubectl create secret generic mysecret -n myapp \
+  --from-literal=username=admin \
+  --from-literal=password='<value>' \
+  --dry-run=client -o yaml \
+| kubeseal --cert "$CERT" -o yaml > apps/myapp/base/mysecret-sealed.yaml
 ```
 
-## Examples for this Homelab
+Commit the file → Argo CD applies it → the controller creates `Secret/mysecret` in `myapp`.
 
-### PostgreSQL Secrets
+- **Always pass `-n`**: namespace and name are part of the encryption. Renaming or moving the SealedSecret breaks decryption.
+- **Keep secrets out of shell history**: start the command with a space, or read the value with `read -rs PW` and use `--from-literal=password="$PW"`.
+
+### Add or change one key in an existing SealedSecret
+
 ```bash
-# Create PostgreSQL secret
-kubectl create secret generic postgres-secret \
-  --namespace=myapp \
-  --from-literal=username=myuser \
-  --from-literal=password=mypassword \
-  --dry-run=client -o yaml | kubeseal -o yaml > apps/myapp/base/myapp/postgres-sealed-secret.yaml
+echo -n '<value>' | kubectl create secret generic mysecret -n myapp \
+  --from-file=api-key=/dev/stdin --dry-run=client -o json \
+| kubeseal --cert "$CERT" --merge-into apps/myapp/base/mysecret-sealed.yaml
 ```
 
-### Basic Auth for Traefik
+### Scope (optional)
+
+| Flag                     | Decrypts in                 |
+| ------------------------ | --------------------------- |
+| _(default)_ `strict`     | same namespace **and** name |
+| `--scope namespace-wide` | same namespace, any name    |
+| `--scope cluster-wide`   | anywhere                    |
+
+## Take over an existing Secret
+
+No downtime: mark the Secret as managed, then commit the sealed version.
+
 ```bash
-# Generate htpasswd
-htpasswd -nb admin mypassword > auth
-
-# Create secret and seal it
-kubectl create secret generic basic-auth \
-  --namespace=myapp \
-  --from-file=auth \
-  --dry-run=client -o yaml | kubeseal -o yaml > apps/myapp/prod/myapp/basic-auth-sealed.yaml
+kubectl -n myapp annotate secret mysecret sealedsecrets.bitnami.com/managed="true"
+kubectl -n myapp get secret mysecret -o json \
+| jq '{apiVersion, kind, type, data, metadata: {name: .metadata.name, namespace: .metadata.namespace}}' \
+| kubeseal --cert "$CERT" -o yaml > apps/myapp/base/mysecret-sealed.yaml
 ```
+
+## Homelab examples
+
+**PostgreSQL**
+
+```bash
+kubectl create secret generic postgres-secret -n myapp \
+  --from-literal=username=myuser --from-literal=password='<value>' \
+  --dry-run=client -o yaml \
+| kubeseal --cert "$CERT" -o yaml > apps/myapp/base/myapp/postgres-sealed-secret.yaml
+```
+
+**Traefik basic auth**
+
+```bash
+htpasswd -nb admin '<value>' > auth
+kubectl create secret generic basic-auth -n myapp --from-file=auth --dry-run=client -o yaml \
+| kubeseal --cert "$CERT" -o yaml > apps/myapp/prod/myapp/basic-auth-sealed.yaml
+rm auth
+```
+
+## Backup & restore the keys
+
+Without these keys, every SealedSecret in this repo is unreadable.
+
+```bash
+# backup
+kubectl -n kube-system get secret -l sealedsecrets.bitnami.com/sealed-secrets-key -o json \
+| jq '.items[].metadata |= {name, namespace, labels}' \
+| pass insert -m -f k8s/sealed-secrets/keys
+
+# restore on a new cluster: BEFORE Argo CD syncs sealed-secrets
+pass show k8s/sealed-secrets/keys | kubectl apply -f -
+```
+
+Key renewal is disabled (`keyrenewperiod: "0"`), so one backup stays valid.
+
+## Troubleshooting
+
+| Check                            | Command                                                        |
+| -------------------------------- | -------------------------------------------------------------- |
+| Why a SealedSecret didn't unseal | `kubectl -n myapp describe sealedsecret mysecret` (see Events) |
+| Controller logs                  | `kubectl -n kube-system logs deploy/sealed-secrets-controller` |
+| Cert matches the cluster         | `kubeseal --fetch-cert \| diff -q - "$CERT"`                   |
+
+- **`no key could decrypt secret`**: sealed with another cluster's cert, or for a different namespace or name.
+- **`kubeseal --fetch-cert` hangs**: the API server can't reach the pod network. Use `--cert "$CERT"`, which never needs the cluster.

@@ -1,0 +1,22 @@
+# The shared Gateway. Apps attach with an HTTPRoute:
+#   parentRefs:
+#     - name: traefik-gateway
+#       namespace: kube-system
+#
+# HTTP only: TLS ends at the tunnel (Pangolin / newt), same as the IngressRoutes.
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: traefik-gateway
+  namespace: kube-system
+spec:
+  gatewayClassName: traefik
+  listeners:
+    - name: web
+      protocol: HTTP
+      # Must be Traefik's `web` entrypoint port inside the pod (:8000), not the
+      # Service port 80.
+      port: 8000
+      allowedRoutes:
+        namespaces:
+          from: All

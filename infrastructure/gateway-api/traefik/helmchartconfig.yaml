@@ -1,0 +1,19 @@
+# Values for k3s's built-in Traefik (HelmChart kube-system/traefik). k3s merges these
+# over its own defaults and runs a helm upgrade, which restarts Traefik once.
+# Don't also create /var/lib/rancher/k3s/server/manifests/traefik-config.yaml on the node:
+# k3s would keep re-applying that file over this one.
+apiVersion: helm.cattle.io/v1
+kind: HelmChartConfig
+metadata:
+  name: traefik
+  namespace: kube-system
+spec:
+  valuesContent: |-
+    providers:
+      kubernetesGateway:
+        enabled: true
+    # The GatewayClass and Gateway live in git (this folder), not in the chart.
+    gatewayClass:
+      enabled: false
+    gateway:
+      enabled: false

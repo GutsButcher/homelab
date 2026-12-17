@@ -1,0 +1,88 @@
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: homelab
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
+spec:
+  goTemplate: true
+  goTemplateOptions: ["missingkey=error"]
+
+  # Order: argocd -> crds -> infrastructure -> applications. Each step waits for the
+  # previous one to be Healthy. Deletion runs in reverse.
+  # Needs applicationsetcontroller.enable.progressive.syncs=true
+  # (argocd/configmaps/argocd-cmd-params-cm.yaml), or nothing gets synced.
+  # An Application whose `layer` matches no step is never synced: add a step for each layer.
+  strategy:
+    type: RollingSync
+    deletionOrder: Reverse
+    rollingSync:
+      steps:
+        - matchExpressions:
+            - key: layer
+              operator: In
+              values: [argocd]
+        - matchExpressions:
+            - key: layer
+              operator: In
+              values: [crds]
+        - matchExpressions:
+            - key: layer
+              operator: In
+              values: [infrastructure]
+        - matchExpressions:
+            - key: layer
+              operator: In
+              values: [applications]
+
+  generators:
+    - git:
+        repoURL: https://github.com/GutsButcher/homelab.git
+        # Testing the restructure from its branch. Before merging: set this and
+        # targetRevision below back to HEAD (= main, the default branch).
+        revision: homelab/restructure
+        directories:
+          # Argo CD itself (install, config, projects, this ApplicationSet): one Application.
+          - path: argocd
+          - path: applications/*
+          - path: infrastructure/*
+          - path: CRDs/*
+          # Staged components: a folder starting with "_" is in git but gets no Application.
+          # Rename _foo -> foo to hand it to Argo CD.
+          - path: applications/_*
+            exclude: true
+          - path: infrastructure/_*
+            exclude: true
+          - path: CRDs/_*
+            exclude: true
+
+  template:
+    metadata:
+      # <layer>-<folder>, except Argo CD itself, which is just "argocd".
+      name: '{{ if eq .path.path "argocd" }}argocd{{ else }}{{ index .path.segments 0 | lower }}-{{ .path.basename }}{{ end }}'
+      labels:
+        layer: "{{ index .path.segments 0 | lower }}"
+        component: "{{ .path.basename }}"
+    spec:
+      project: homelab
+      source:
+        repoURL: https://github.com/GutsButcher/homelab.git
+        targetRevision: homelab/restructure
+        path: "{{ .path.path }}"
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: "{{ .path.basename }}"
+      # No `automated:` block: RollingSync turns autosync off and the
+      # ApplicationSet controller triggers the syncs, step by step.
+      syncPolicy:
+        syncOptions:
+          - CreateNamespace=true
+          - ServerSideApply=true
+          - SkipDryRunOnMissingResource=true
+        retry:
+          limit: 5
+          backoff:
+            duration: 10s
+            factor: 2
+            maxDuration: 3m

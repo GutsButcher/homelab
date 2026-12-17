@@ -1,0 +1,34 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+# Newt: the Pangolin tunnel client. All external traffic enters the cluster through it.
+namespace: newt
+
+resources:
+  # NEWT_ID / NEWT_SECRET / PANGOLIN_ENDPOINT, sealed with extras/kubeseal.pem
+  - newt-main-tunnel-auth-sealed.yaml
+
+helmCharts:
+  - name: newt
+    repo: https://charts.fossorial.io
+    version: 1.6.1 # app 1.20.0, pinned to what was live at takeover
+    releaseName: newt
+    namespace: newt
+    valuesInline:
+      newtInstances:
+        - name: main-tunnel
+          enabled: true
+          acceptClients: true
+          auth:
+            existingSecretName: newt-main-tunnel-auth
+
+patches:
+  # The chart renders its Deployment without metadata.namespace, and kustomize's
+  # `namespace:` doesn't reach it through helmCharts. Set it explicitly so a plain
+  # `kubectl apply -k` can't land it in `default`.
+  - target:
+      kind: Deployment
+    patch: |-
+      - op: add
+        path: /metadata/namespace
+        value: newt

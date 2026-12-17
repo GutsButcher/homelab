@@ -1,0 +1,18 @@
+# STAGED (leading "_"): not deployed.
+#
+# k3s already installs the Gateway API CRDs (v1.7.0, standard channel) through its packaged
+# `gateway-api-crd` HelmChart in kube-system, and re-applies them on every k3s upgrade.
+# Deploying this folder too would make Argo CD and k3s fight over the same CRDs.
+#
+# To have git own them instead (e.g. to get the experimental channel):
+#   1. on the server node: touch /var/lib/rancher/k3s/server/manifests/gateway-api-crd.yaml.skip
+#   2. rename this folder to CRDs/gateway-api
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - v1.7.0
+
+# Deleting a CRD deletes every Gateway / HTTPRoute in the cluster.
+commonAnnotations:
+  argocd.argoproj.io/sync-options: Delete=false

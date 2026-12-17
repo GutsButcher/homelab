@@ -1,0 +1,20 @@
+# Argo CD managing itself. The root ApplicationSet (applicationsets/root.yaml) generates
+# one Application, `argocd`, from this folder. That Application in turn owns the
+# ApplicationSet, so every change to Argo CD goes through git.
+#
+# One-time bootstrap (see README.md):
+#   kubectl apply -k argocd --server-side --force-conflicts
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: argocd
+
+resources:
+  - install           # upstream Argo CD, pinned
+  - projects          # AppProjects
+  - applicationsets   # the root ApplicationSet
+
+# Config: merged over upstream's ConfigMaps, so only our keys live here.
+patches:
+  - path: configmaps/argocd-cm.yaml
+  - path: configmaps/argocd-cmd-params-cm.yaml

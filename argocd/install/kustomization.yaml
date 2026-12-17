@@ -1,0 +1,20 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - https://raw.githubusercontent.com/argoproj/argo-cd/7ee4e49230601a8480268ee597758bb68172f5f7/manifests/install.yaml
+
+images:
+  - name: quay.io/argoproj/argocd
+    digest: sha256:156a20d0bcfeae5ad6c14fa4a24c1b61cda049a01ee1c88655d5f9f2a6e7842a
+
+patches:
+  # Never let a prune or an app delete remove the Argo CD CRDs: that cascades to every
+  # Application / ApplicationSet / AppProject in the cluster.
+  - target:
+      kind: CustomResourceDefinition
+      group: apiextensions.k8s.io
+    patch: |-
+      - op: add
+        path: /metadata/annotations/argocd.argoproj.io~1sync-options
+        value: Delete=false

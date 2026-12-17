@@ -1,0 +1,3 @@
+#Deletion protection
+commonAnnotations:
+  argocd.argoproj.io/sync-options: Delete=false
