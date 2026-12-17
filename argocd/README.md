@@ -93,8 +93,12 @@ an image pulled through `:latest`, because quay deletes old untagged builds.
 - The Argo CD CRDs, the `homelab` AppProject and the root ApplicationSet carry
   `Delete=false`: a prune or a deleted Application doesn't remove them. Deleting
   the Application CRD would delete every Application in the cluster.
-- Generated Applications have no `resources-finalizer`: deleting one leaves its
-  workloads running.
+- The ApplicationSet sets `preserveResourcesOnDeletion: true`, so generated Applications
+  carry no `resources-finalizer`. Removing or renaming a folder deletes only its
+  Application: the workloads keep running, and you delete them by hand when you mean it.
+- The root ApplicationSet carries `argocd.argoproj.io/ignore-healthcheck: "true"`. It lives
+  inside the `argocd` Application (step 1), and its health reads Progressing during every
+  rollout, so counting it would block the rollout on itself.
 - Breaking `argocd/` can break Argo CD itself. Check before committing:
   ```bash
   kubectl kustomize argocd > /dev/null

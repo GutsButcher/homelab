@@ -8,6 +8,14 @@ resources:
   # NEWT_ID / NEWT_SECRET / PANGOLIN_ENDPOINT, sealed with extras/kubeseal.pem
   - newt-main-tunnel-auth-sealed.yaml
 
+# Pangolin resources (blueprint.yaml). Built here rather than through the chart's
+# blueprintData so the ConfigMap name carries a content hash: editing blueprint.yaml
+# changes the Deployment, which restarts Newt so it applies the new blueprint.
+configMapGenerator:
+  - name: newt-blueprint
+    files:
+      - blueprint.yaml
+
 helmCharts:
   - name: newt
     repo: https://charts.fossorial.io
@@ -21,6 +29,16 @@ helmCharts:
           acceptClients: true
           auth:
             existingSecretName: newt-main-tunnel-auth
+          extraEnv:
+            BLUEPRINT_FILE: /etc/newt/blueprint.yaml
+          extraVolumes:
+            - name: blueprint
+              configMap:
+                name: newt-blueprint # kustomize adds the hash suffix
+          extraVolumeMounts:
+            - name: blueprint
+              mountPath: /etc/newt
+              readOnly: true
 
 patches:
   # The chart renders its Deployment without metadata.namespace, and kustomize's

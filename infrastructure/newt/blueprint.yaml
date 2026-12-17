@@ -1,0 +1,35 @@
+# Pangolin resources for this site, applied by Newt (BLUEPRINT_FILE).
+# Docs: https://docs.pangolin.net/manage/blueprints
+#
+# Each key below (home, homepage, ...) is the resource's Identifier in Pangolin; Pangolin
+# matches on it to update the same resource on every apply. Dashboard edits to these
+# resources get overwritten by this file.
+#
+# Every app goes through Traefik, which routes by hostname. So each entry has the same
+# target, and the app's HTTPRoute must list the same hostname as `full-domain`.
+#
+# To add an app: copy an entry, change the key, name and full-domain, commit.
+# Editing this file restarts Newt (a few seconds without the tunnel).
+
+public-resources:
+  home:
+    name: Homepage
+    mode: http
+    full-domain: home.gwynbliedd.com
+    auth:
+      sso-enabled: true
+    targets:
+      - hostname: traefik.kube-system.svc.cluster.local
+        port: 80
+        method: http
+
+  homepage:
+    name: Homepage (homepage.)
+    mode: http
+    full-domain: homepage.gwynbliedd.com
+    auth:
+      sso-enabled: true
+    targets:
+      - hostname: traefik.kube-system.svc.cluster.local
+        port: 80
+        method: http

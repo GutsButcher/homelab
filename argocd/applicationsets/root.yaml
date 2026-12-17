@@ -40,6 +40,13 @@ spec:
               operator: In
               values: [applications]
 
+  # Generated Applications get Argo CD's resources-finalizer by default: removing or
+  # renaming a folder would then delete everything it deployed (for argocd/, Argo CD
+  # itself). With this, removing a folder only deletes the Application; its workloads
+  # keep running until you delete them by hand.
+  syncPolicy:
+    preserveResourcesOnDeletion: true
+
   generators:
     - git:
         repoURL: https://github.com/GutsButcher/homelab.git
