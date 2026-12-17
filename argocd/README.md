@@ -17,12 +17,17 @@ argocd/
 
 The root ApplicationSet generates one Application per folder:
 
-| Folder              | Application          | Namespace  | RollingSync step |
-| ------------------- | -------------------- | ---------- | ---------------- |
-| `argocd/`           | `argocd`             | `argocd`   | 1                |
-| `CRDs/<x>/`         | `crds-<x>`           | `<x>`      | 2                |
-| `infrastructure/<x>/` | `infrastructure-<x>` | `<x>`    | 3                |
-| `applications/<x>/` | `applications-<x>`   | `<x>`      | 4                |
+| Folder                | Application          | Default namespace | RollingSync step |
+| --------------------- | -------------------- | ----------------- | ---------------- |
+| `argocd/`             | `argocd`             | `argocd`          | 1                |
+| `CRDs/<x>/`           | `crds-<x>`           | `<x>`             | 2                |
+| `infrastructure/<x>/` | `infrastructure-<x>` | `<x>`             | 3                |
+| `applications/<x>/`   | `applications-<x>`   | `<x>`             | 4                |
+
+- The default namespace only applies to resources that don't set one. Argo CD does **not**
+  create it: a folder that needs a new namespace includes a `namespace.yaml` (see
+  `applications/homepage/`). Folders whose resources all go to existing namespaces
+  (e.g. `kube-system`) need nothing, and no empty namespace appears.
 
 - A folder whose name starts with `_` is staged: it's in git but gets no Application.
   Rename `_foo` → `foo` to deploy it.

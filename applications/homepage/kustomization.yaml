@@ -4,6 +4,7 @@ kind: Kustomization
 namespace: homepage
 
 resources:
+  - namespace.yaml
   - sa.yaml
   - secret-sealed.yaml
   - cluster-role-andbinds.yaml

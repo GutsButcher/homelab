@@ -5,6 +5,7 @@ kind: Kustomization
 namespace: newt
 
 resources:
+  - namespace.yaml
   # NEWT_ID / NEWT_SECRET / PANGOLIN_ENDPOINT, sealed with extras/kubeseal.pem
   - newt-main-tunnel-auth-sealed.yaml
 

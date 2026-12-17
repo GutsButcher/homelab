@@ -87,8 +87,10 @@ spec:
       # No `automated:` block: RollingSync turns autosync off and the
       # ApplicationSet controller triggers the syncs, step by step.
       syncPolicy:
+        # No CreateNamespace: it would create a namespace named after every folder, even
+        # when all of the folder's resources live elsewhere (empty namespaces). A folder
+        # that needs its own namespace ships a namespace.yaml instead.
         syncOptions:
-          - CreateNamespace=true
           - ServerSideApply=true
           - SkipDryRunOnMissingResource=true
         retry:
