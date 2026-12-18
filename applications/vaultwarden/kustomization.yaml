@@ -3,7 +3,7 @@
 #   URL       https://vaultwarden.gwynbliedd.com   (public: the Bitwarden clients need it)
 #   Admin     https://vaultwarden.gwynbliedd.com/admin   (admin password; only its hash is here)
 #   Database  vaultwarden on the shared CNPG cluster (infrastructure/cnpg/cluster/vaultwarden.yaml)
-#   Email     Gmail SMTP, from the optional Secret `smtp` (deployment.yaml)
+#   Email     Gmail SMTP (smtp-sealed.yaml), port 465 TLS
 #
 # Upgrade: the image tag in deployment.yaml.
 apiVersion: kustomize.config.k8s.io/v1beta1
@@ -15,6 +15,9 @@ resources:
   - namespace.yaml
   - vaultwarden-db-sealed.yaml     # DB password, same value as in infrastructure/cnpg/cluster
   - vaultwarden-admin-sealed.yaml  # ADMIN_TOKEN (Argon2id hash)
+  # Gmail SMTP (sealed; the app password from myaccount.google.com/apppasswords). Pods
+  # only read it at start: after changing it, `kubectl rollout restart deploy/vaultwarden -n vaultwarden`.
+  - smtp-sealed.yaml
   - pvc.yaml
   - deployment.yaml
   - service.yaml

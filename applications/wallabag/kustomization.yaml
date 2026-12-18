@@ -4,7 +4,7 @@
 #   Login     user `wallabag`, password in the Secret `wallabag` (ADMIN_PASSWORD), set at
 #             install. Change it in the UI: later starts don't touch it.
 #   Database  wallabag on the shared CNPG cluster (infrastructure/cnpg/cluster/wallabag.yaml)
-#   Email     Gmail SMTP, from the optional Secret `smtp` (deployment.yaml)
+#   Email     Gmail SMTP (smtp-sealed.yaml), port 465 TLS; only used for 2FA codes
 #
 # Upgrade: the image tag in deployment.yaml (both containers). Migrations run on start.
 apiVersion: kustomize.config.k8s.io/v1beta1
@@ -16,6 +16,9 @@ resources:
   - namespace.yaml
   - wallabag-db-sealed.yaml   # DB password, same value as in infrastructure/cnpg/cluster
   - wallabag-sealed.yaml      # SYMFONY__ENV__SECRET, ADMIN_PASSWORD
+  # Gmail SMTP (sealed; the app password from myaccount.google.com/apppasswords). Pods
+  # only read it at start: after changing it, `kubectl rollout restart deploy/wallabag -n wallabag`.
+  - smtp-sealed.yaml
   - pvc.yaml
   - deployment.yaml
   - service.yaml
