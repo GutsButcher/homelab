@@ -55,6 +55,12 @@ spec:
             initialDelaySeconds: 5
             periodSeconds: 15
           volumeMounts:
+            # Writable base for /app/config. Homepage copies a template for any config
+            # file it expects but can't find, and exits if the folder is read-only
+            # (v2.10.0 crashed on every page load over a missing proxmox.yaml).
+            # The ConfigMap files below are mounted on top of it.
+            - mountPath: /app/config
+              name: config
             - mountPath: /app/config/custom.js
               name: homepage-config
               subPath: custom.js
@@ -82,8 +88,12 @@ spec:
             - mountPath: /app/config/logs
               name: logs
       volumes:
+        - name: config
+          emptyDir:
+            sizeLimit: 16Mi
         - name: homepage-config
           configMap:
             name: homepage
         - name: logs
-          emptyDir: {}
+          emptyDir:
+            sizeLimit: 64Mi
