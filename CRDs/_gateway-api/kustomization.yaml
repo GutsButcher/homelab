@@ -15,4 +15,4 @@ resources:
 
 # Deleting a CRD deletes every Gateway / HTTPRoute in the cluster.
 commonAnnotations:
-  argocd.argoproj.io/sync-options: Delete=false
+  argocd.argoproj.io/sync-options: Prune=false,Delete=false

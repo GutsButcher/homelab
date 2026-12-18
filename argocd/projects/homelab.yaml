@@ -5,7 +5,7 @@ metadata:
   namespace: argocd
   annotations:
     # Every generated Application points at this project; deleting it breaks them all.
-    argocd.argoproj.io/sync-options: Delete=false
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
 spec:
   description: Everything deployed to the homelab cluster
 

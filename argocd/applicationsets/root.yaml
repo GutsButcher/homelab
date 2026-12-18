@@ -90,6 +90,14 @@ spec:
         # No CreateNamespace: it would create a namespace named after every folder, even
         # when all of the folder's resources live elsewhere (empty namespaces). A folder
         # that needs its own namespace ships a namespace.yaml instead.
+        # Prune on the syncs RollingSync triggers. Without automated sync, RollingSync
+        # only prunes if manualDefaults says so (applicationset/progressivesync/
+        # progressive_sync.go, resolveProgressiveSyncOptions); otherwise objects removed
+        # from git, like the old hashed blueprint ConfigMap, stay behind forever.
+        # Things that must never be pruned carry Prune=false: namespaces, CRDs, the
+        # AppProject and this ApplicationSet.
+        manualDefaults:
+          prune: true
         syncOptions:
           - ServerSideApply=true
           - SkipDryRunOnMissingResource=true
