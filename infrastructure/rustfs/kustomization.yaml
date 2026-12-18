@@ -1,0 +1,22 @@
+# RustFS: S3-compatible object store, in-cluster only. First user: CNPG backups
+# (infrastructure/cnpg, ObjectStore `rustfs`, bucket cnpg-backups).
+#
+#   S3 API   http://rustfs.rustfs.svc.cluster.local:9000
+#   Console  kubectl port-forward -n rustfs svc/rustfs 9001  ->  http://localhost:9001
+#   Login    kubectl get secret rustfs-credentials -n rustfs -o go-template='{{range $k, $v := .data}}{{$k}}={{$v | base64decode}}{{"\n"}}{{end}}'
+#
+# Upgrade: the image tag in deployment.yaml. https://github.com/rustfs/rustfs/releases
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: rustfs
+
+resources:
+  - namespace.yaml
+  # Root user (RUSTFS_ACCESS_KEY / RUSTFS_SECRET_KEY). The same pair is sealed for the
+  # postgres namespace in infrastructure/cnpg/cluster/rustfs-credentials-sealed.yaml:
+  # change one, change both.
+  - rustfs-credentials-sealed.yaml
+  - pvc.yaml
+  - deployment.yaml
+  - service.yaml

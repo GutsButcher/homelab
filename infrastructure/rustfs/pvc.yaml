@@ -1,0 +1,21 @@
+# 30Gi on worker01: local-path creates the volume on the node of the first pod that
+# mounts it, and the Deployment is pinned there. The volume then stays on worker01.
+#
+# local-path doesn't enforce the size: it's a directory under
+# /var/lib/rancher/k3s/storage on worker01, and can fill that disk. Nor can it grow:
+# a bigger size means a new volume.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: rustfs-data
+  annotations:
+    # Never prune or delete it with the Application: local-path deletes the data with
+    # the claim, and the data is every database backup.
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
+spec:
+  storageClassName: local-path
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 30Gi

@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: cert-manager
+  annotations:
+    # Never let a prune delete the namespace: that would delete everything in it.
+    argocd.argoproj.io/sync-options: Prune=false

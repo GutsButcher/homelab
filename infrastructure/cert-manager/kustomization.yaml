@@ -1,0 +1,36 @@
+# cert-manager: issues the TLS certificates the Barman Cloud plugin and the CNPG
+# operator use to talk to each other (infrastructure/cnpg). Internal only: public TLS
+# ends at Pangolin, so there are no ACME issuers here.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - namespace.yaml
+
+helmCharts:
+  # Upgrade: bump `version` (= the cert-manager release). The CRDs are chart templates
+  # (crds.enabled), so they upgrade with it. Release notes:
+  # https://github.com/cert-manager/cert-manager/releases
+  - name: cert-manager
+    repo: https://charts.jetstack.io
+    version: v1.22.0
+    releaseName: cert-manager
+    namespace: cert-manager
+    valuesInline:
+      crds:
+        enabled: true
+      # A Helm post-install hook that waits for the API. Argo CD would run it as a
+      # PostSync hook on every sync; Argo CD's own health checks already cover it.
+      startupapicheck:
+        enabled: false
+
+patches:
+  # Never let a prune or an app delete remove the CRDs: that deletes every Certificate
+  # and Issuer in the cluster.
+  - target:
+      kind: CustomResourceDefinition
+      group: apiextensions.k8s.io
+    patch: |-
+      - op: add
+        path: /metadata/annotations/argocd.argoproj.io~1sync-options
+        value: Prune=false,Delete=false
