@@ -1,0 +1,53 @@
+# The shared PostgreSQL cluster. Every app gets its own database and role in it
+# (README.md, "Add a database"). Apps connect to:
+#   postgres-rw.postgres.svc.cluster.local:5432   (read-write, always the primary)
+#   postgres-ro.postgres.svc.cluster.local:5432   (read-only, the replica)
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: postgres
+  annotations:
+    # Never prune or delete it with the Application: the operator would then delete its
+    # PVCs, and local-path deletes the data with them.
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
+spec:
+  # Primary + one streaming replica, one per node (anti-affinity below). Failover is
+  # automatic, and image updates roll the replica first, then switch over to it.
+  instances: 2
+
+  # Upgrade: change this line, and nothing else.
+  #   minor (19.0 -> 19.x): rolling update, a few seconds of downtime at the switchover.
+  #   major (19 -> 20):     in-place pg_upgrade by the operator. All instances stop
+  #                         while it runs, and it can't be rolled back once it succeeds.
+  # Current tags: the `major: 19` entry of
+  # https://github.com/cloudnative-pg/artifacts/blob/main/image-catalogs/catalog-standard-trixie.yaml
+  # "standard" = PostgreSQL + all locales, LLVM JIT, pgvector and pgaudit.
+  imageName: ghcr.io/cloudnative-pg/postgresql:19.0-202612140810-standard-trixie
+
+  # On an update, promote the already-updated replica instead of restarting the primary
+  # in place.
+  primaryUpdateMethod: switchover
+
+  storage:
+    # local-path: the volume stays on the node it was created on, and isn't really
+    # capped. The size is still what PostgreSQL reports and what the operator checks.
+    storageClass: local-path
+    size: 10Gi
+
+  affinity:
+    enablePodAntiAffinity: true
+    podAntiAffinityType: required
+    topologyKey: kubernetes.io/hostname
+
+  resources:
+    requests:
+      cpu: 100m
+      memory: 512Mi
+    limits:
+      memory: 1Gi
+
+  postgresql:
+    parameters:
+      # Shared by every app: room for each one's connection pool.
+      max_connections: "200"
+      shared_buffers: 256MB

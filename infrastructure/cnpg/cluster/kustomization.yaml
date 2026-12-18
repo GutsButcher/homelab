@@ -1,0 +1,16 @@
+# The shared PostgreSQL cluster and, as apps arrive, one database + role per app.
+# Wave 1: applied only once the operator (wave 0, ../kustomization.yaml) is Healthy.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: postgres
+
+commonAnnotations:
+  argocd.argoproj.io/sync-wave: "1"
+
+resources:
+  - namespace.yaml
+  - cluster.yaml
+  # Per app (README.md, "Add a database"):
+  # - <app>.yaml          DatabaseRole + Database
+  # - <app>-sealed.yaml   the role's password

@@ -1,0 +1,46 @@
+# CloudNativePG: the operator (cnpg-system) and the one shared PostgreSQL cluster
+# (postgres namespace, cluster/). See README.md for adding a database and for upgrades.
+#
+# One folder, one Application, so sync waves can order it: the operator and its CRDs
+# (wave 0) are Healthy before the Cluster (wave 1) is applied. As two Applications they
+# would sync in parallel in the infrastructure step, and the Cluster would race the
+# operator's admission webhook on a fresh install.
+#
+# No `namespace:` field here: it would also move cluster/ into cnpg-system.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - namespace.yaml   # cnpg-system
+  - cluster          # the shared Cluster, sync wave 1
+
+helmCharts:
+  # Upgrade: bump `version` (each chart release pins one operator release). The CRDs are
+  # chart templates, so they upgrade with it. Read the operator's release notes first:
+  # https://github.com/cloudnative-pg/cloudnative-pg/releases
+  - name: cloudnative-pg
+    repo: https://cloudnative-pg.github.io/charts
+    version: 0.30.0 # operator 1.31.0
+    releaseName: cnpg
+    namespace: cnpg-system
+    valuesInline:
+      # The upstream manifest's name: docs and the kubectl-cnpg plugin use it.
+      fullnameOverride: cnpg-controller-manager
+      crds:
+        create: true
+      config:
+        data:
+          # After an operator upgrade, swap the instance manager inside the running
+          # PostgreSQL pods instead of restarting them one by one.
+          ENABLE_INSTANCE_MANAGER_INPLACE_UPDATES: "true"
+
+patches:
+  # Never let a prune or an app delete remove the CRDs: deleting the Cluster CRD
+  # deletes the Cluster, and the operator then deletes its PVCs (local-path: the data).
+  - target:
+      kind: CustomResourceDefinition
+      group: apiextensions.k8s.io
+    patch: |-
+      - op: add
+        path: /metadata/annotations/argocd.argoproj.io~1sync-options
+        value: Prune=false,Delete=false
