@@ -1,0 +1,24 @@
+# Database and role for wallabag (applications/wallabag). Password: wallabag-db-sealed.yaml here,
+# the same value sealed for the app in applications/wallabag/wallabag-db-sealed.yaml.
+apiVersion: postgresql.cnpg.io/v1
+kind: DatabaseRole
+metadata:
+  name: wallabag
+spec:
+  cluster:
+    name: postgres
+  name: wallabag
+  login: true
+  password:
+    mode: secret
+    secret: wallabag-db
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: wallabag
+spec:
+  cluster:
+    name: postgres
+  name: wallabag
+  owner: wallabag

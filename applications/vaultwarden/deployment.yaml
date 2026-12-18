@@ -1,0 +1,110 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: vaultwarden
+  labels:
+    app.kubernetes.io/name: vaultwarden
+spec:
+  replicas: 1
+  revisionHistoryLimit: 3
+  # One pod owns the volume: stop the old one before the new one starts.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: vaultwarden
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: vaultwarden
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000 # makes /data writable for it
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: vaultwarden
+          # Upgrade: this tag. https://github.com/dani-garcia/vaultwarden/releases
+          image: vaultwarden/server:1.37.5-alpine
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          # Gmail SMTP: SMTP_HOST, SMTP_FROM, SMTP_USERNAME, SMTP_PASSWORD. Optional:
+          # Vaultwarden refuses to start with only some of them, so they live together
+          # in one Secret, and without it Vaultwarden simply runs without email.
+          envFrom:
+            - secretRef:
+                name: smtp
+                optional: true
+          env:
+            # Must be https: it's the URL /api/config gives the apps, extension and CLI.
+            - name: DOMAIN
+              value: https://vaultwarden.gwynbliedd.com
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: vaultwarden-db
+                  key: password
+            # The shared CNPG cluster (infrastructure/cnpg). $(DB_PASSWORD) is hex.
+            - name: DATABASE_URL
+              value: postgresql://vaultwarden:$(DB_PASSWORD)@postgres-rw.postgres.svc.cluster.local:5432/vaultwarden
+            # Argon2id hash of the admin password (/admin).
+            - name: ADMIN_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: vaultwarden-admin
+                  key: ADMIN_TOKEN
+            # No public signups: users are invited from /admin or from an organization.
+            - name: SIGNUPS_ALLOWED
+              value: "false"
+            - name: INVITATIONS_ALLOWED
+              value: "true"
+            - name: INVITATION_ORG_NAME
+              value: Gwynbliedd Vault
+            - name: INVITATION_EXPIRATION_HOURS
+              value: "48"
+            # SMTP settings that don't need the Secret above.
+            - name: SMTP_PORT
+              value: "465"
+            - name: SMTP_SECURITY
+              value: force_tls
+            - name: SMTP_FROM_NAME
+              value: Gwynbliedd Vault
+            # Above 1024, so it runs without root.
+            - name: ROCKET_PORT
+              value: "8080"
+          ports:
+            - name: http
+              containerPort: 8080
+              protocol: TCP
+          readinessProbe:
+            httpGet:
+              path: /alive
+              port: http
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /alive
+              port: http
+            initialDelaySeconds: 30
+            periodSeconds: 30
+          resources:
+            requests:
+              cpu: 20m
+              memory: 64Mi
+            limits:
+              memory: 256Mi
+          volumeMounts:
+            - name: data
+              mountPath: /data
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: vaultwarden-data

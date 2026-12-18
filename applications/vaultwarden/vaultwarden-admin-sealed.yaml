@@ -1,0 +1,13 @@
+---
+apiVersion: bitnami.com/v1alpha1
+kind: SealedSecret
+metadata:
+  name: vaultwarden-admin
+  namespace: vaultwarden
+spec:
+  encryptedData:
+    ADMIN_TOKEN: AgCpOzpdKwu5TxWVutxj8vcm7HtDufrcXZKckcQ/5GuUiyDpdIQWll9NBiM5LaOX4DfHsVQoKFDYTGvJ4sEt8pGTTEQlgszYfX1Xg3Df42/jJ7DVxJchoHy+uoru2+5VDcZ9tD+Od4dTqIB6+mqk3HeWlMAthRVi7SeRmOJUY+Rgmjd2bC0rhtxEaWh31AGVjuqyVUCbrVILLFBFI69tqE6RPGEWkPldDgJjl0puZovRJZsCFmFxGG3MDyJFZijAPRZ3vz2op7TV4ldRhCUk1+ctdoEf8ZhGLUU2jWnZKjG8BNe1a2wwHPbj6vKdM2TX0iCAyxsT+/pPwBmR2oAdC0wlWvssdSxiMp7Tbv6LOkgpMw8eRLdpOoxOyE2RQs8fRk+RcNDGIx5tIqq3xUszzd4j/sO6GLD/VFj1JCLzSiiEAQRV/qvIY8gVSBK9J7Gqhdh3xuLXsoOx2Fj85k+oBwf5NzUpwS1ypN4916YM9ae4M0TpLdnjFhoh1QcPlgLfAdFvHOQpQIYwiz8fXvG49G695It9RjFkLELXFCOaWBCqsc7qtm6H0O9S3fXHKqY9VYhhKBwZ/7sW484+Hlz3oJdok2waYEOCMf1duHUvjjnfSdZR+JG76ckFaJsITAqBhLFiNgJBhIpDVtyLMXATbQRQ4D3CfULzdiczlHg/QT7pR1TEszLtfRr+6PBbn8GgVdvGi6VgdDCJRDZFLceEmc8/2q+7elzikqROGtR9QtkpoP7e5AkGIKkAm+gastrFA+nvlp9Nwh6T2TAKVpa0d3NynrT1O8Hm+fgB3campYzg4xL2Hxh8mP2D1c3XnaNUu9ga
+  template:
+    metadata:
+      name: vaultwarden-admin
+      namespace: vaultwarden

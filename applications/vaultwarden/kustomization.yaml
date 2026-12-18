@@ -1,0 +1,21 @@
+# Vaultwarden: Bitwarden-compatible password manager.
+#
+#   URL       https://vaultwarden.gwynbliedd.com   (public: the Bitwarden clients need it)
+#   Admin     https://vaultwarden.gwynbliedd.com/admin   (admin password; only its hash is here)
+#   Database  vaultwarden on the shared CNPG cluster (infrastructure/cnpg/cluster/vaultwarden.yaml)
+#   Email     Gmail SMTP, from the optional Secret `smtp` (deployment.yaml)
+#
+# Upgrade: the image tag in deployment.yaml.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: vaultwarden
+
+resources:
+  - namespace.yaml
+  - vaultwarden-db-sealed.yaml     # DB password, same value as in infrastructure/cnpg/cluster
+  - vaultwarden-admin-sealed.yaml  # ADMIN_TOKEN (Argon2id hash)
+  - pvc.yaml
+  - deployment.yaml
+  - service.yaml
+  - httproute.yaml

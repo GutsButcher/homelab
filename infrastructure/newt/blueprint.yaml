@@ -47,12 +47,22 @@ public-resources:
         port: 80
         method: http
 
-  mailhog:
-    name: MailHog
+  # Public on purpose: no `auth` block. Their native clients (Bitwarden apps, extension
+  # and CLI; wallabag's mobile apps and extension) can't get through a Pangolin login.
+  # Both apps do their own authentication.
+  vaultwarden:
+    name: Vaultwarden
     mode: http
-    full-domain: mailhog.gwynbliedd.com
-    auth:
-      sso-enabled: true
+    full-domain: vaultwarden.gwynbliedd.com
+    targets:
+      - hostname: traefik.kube-system.svc.cluster.local
+        port: 80
+        method: http
+
+  wallabag:
+    name: Wallabag
+    mode: http
+    full-domain: wallabag.gwynbliedd.com
     targets:
       - hostname: traefik.kube-system.svc.cluster.local
         port: 80

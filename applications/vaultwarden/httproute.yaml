@@ -1,0 +1,32 @@
+# vaultwarden.gwynbliedd.com. Public, no Pangolin SSO (infrastructure/newt/blueprint.yaml):
+# the Bitwarden apps, browser extension and CLI can't get through a Pangolin login.
+# Vaultwarden does its own auth; /admin needs the admin token.
+# Live sync (websocket /notifications/hub) uses the same port since Vaultwarden 1.29.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: vaultwarden
+  labels:
+    app.kubernetes.io/name: vaultwarden
+  annotations:
+    gethomepage.dev/enabled: "true"
+    gethomepage.dev/name: Vaultwarden
+    gethomepage.dev/description: Passwords
+    gethomepage.dev/group: Apps
+    gethomepage.dev/icon: vaultwarden.png
+    gethomepage.dev/href: https://vaultwarden.gwynbliedd.com
+spec:
+  parentRefs:
+    - name: traefik-gateway
+      namespace: kube-system
+      sectionName: web
+  hostnames:
+    - vaultwarden.gwynbliedd.com
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /
+      backendRefs:
+        - name: vaultwarden
+          port: 80

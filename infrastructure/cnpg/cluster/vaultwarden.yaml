@@ -1,0 +1,24 @@
+# Database and role for vaultwarden (applications/vaultwarden). Password: vaultwarden-db-sealed.yaml here,
+# the same value sealed for the app in applications/vaultwarden/vaultwarden-db-sealed.yaml.
+apiVersion: postgresql.cnpg.io/v1
+kind: DatabaseRole
+metadata:
+  name: vaultwarden
+spec:
+  cluster:
+    name: postgres
+  name: vaultwarden
+  login: true
+  password:
+    mode: secret
+    secret: vaultwarden-db
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: vaultwarden
+spec:
+  cluster:
+    name: postgres
+  name: vaultwarden
+  owner: vaultwarden

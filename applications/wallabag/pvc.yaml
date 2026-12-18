@@ -1,0 +1,16 @@
+# Article images, when "download images" is on (Internal settings; off by default, then
+# images are loaded from the original site). Articles themselves are in PostgreSQL.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: wallabag-images
+  annotations:
+    # local-path deletes the data with the claim: never prune or delete it.
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
+spec:
+  storageClassName: local-path
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi

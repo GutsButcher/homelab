@@ -1,0 +1,17 @@
+# /data: attachments, Sends, the icon cache, the JWT signing key, and config.json (what
+# the admin page saves, which overrides the env). The vault itself is in PostgreSQL.
+# local-path: the volume stays on the node where it's first created.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: vaultwarden-data
+  annotations:
+    # local-path deletes the data with the claim: never prune or delete it.
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
+spec:
+  storageClassName: local-path
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi
