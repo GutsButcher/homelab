@@ -20,4 +20,13 @@ resources:
 patches:
   - path: configmaps/argocd-cm.yaml
   - path: configmaps/argocd-cmd-params-cm.yaml
-  - path: secrets/argocd-secret-webhook.yaml
+  # Let the SealedSecret in secrets/ merge keys into argocd-secret instead of replacing
+  # it: Argo CD writes its admin password and server key into the same Secret.
+  - target:
+      kind: Secret
+      name: argocd-secret
+    patch: |-
+      - op: add
+        path: /metadata/annotations
+        value:
+          sealedsecrets.bitnami.com/patch: "true"
