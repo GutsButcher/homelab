@@ -8,7 +8,37 @@ resources:
   - sa.yaml
   - secret-sealed.yaml
   - cluster-role-andbinds.yaml
-  - configmap.yaml
   - deployment.yaml
   - service.yaml
   - httproute.yaml
+
+# Both ConfigMaps get a content hash in their name, and kustomize rewrites the
+# Deployment's references to match. Editing any file below therefore changes the
+# Deployment and restarts Homepage, which it needs: its config files are mounted with
+# subPath, and Kubernetes never updates subPath mounts in a running pod.
+configMapGenerator:
+  # Homepage config, one file per key: edit the files in config/.
+  - name: homepage
+    options:
+      labels:
+        app.kubernetes.io/name: homepage
+    files:
+      - config/bookmarks.yaml
+      - config/custom.css
+      - config/custom.js
+      - config/docker.yaml
+      - config/kubernetes.yaml
+      - config/services.yaml
+      - config/settings.yaml
+      - config/widgets.yaml
+
+  # Local icons, served at /icons/<file> (`icon: /icons/foo.png` in services.yaml).
+  # To add one: put the file in icons/ and list it here. kustomize needs every file
+  # named, and stores binaries (png, webp) as binaryData. Names may only use letters,
+  # digits, '-', '_' and '.'. Keep the total under 1 MiB (the ConfigMap limit); larger
+  # images such as backgrounds are better referenced by URL.
+  - name: homepage-icons
+    options:
+      labels:
+        app.kubernetes.io/name: homepage
+    files: []

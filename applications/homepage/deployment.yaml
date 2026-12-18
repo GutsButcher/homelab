@@ -87,13 +87,24 @@ spec:
               subPath: widgets.yaml
             - mountPath: /app/config/logs
               name: logs
+            # Local icons (icons/ in git). Mounted as a whole folder, not subPath, and
+            # only /app/public/icons: mounting over /app/public would hide Homepage's
+            # own assets.
+            - mountPath: /app/public/icons
+              name: icons
+              readOnly: true
       volumes:
         - name: config
           emptyDir:
             sizeLimit: 16Mi
+        # Both ConfigMaps come from configMapGenerator (kustomization.yaml); kustomize
+        # adds the hash suffix to these names.
         - name: homepage-config
           configMap:
             name: homepage
+        - name: icons
+          configMap:
+            name: homepage-icons
         - name: logs
           emptyDir:
             sizeLimit: 64Mi

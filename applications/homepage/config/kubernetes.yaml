@@ -1,0 +1,2 @@
+mode: cluster
+gateway: true # discover annotated HTTPRoutes (e.g. argocd/routes/httproute.yaml)
