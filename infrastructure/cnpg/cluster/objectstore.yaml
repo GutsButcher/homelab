@@ -1,0 +1,37 @@
+# Backup destination for the Barman Cloud plugin: RustFS (infrastructure/rustfs),
+# bucket cnpg-backups, created on first use. Holds the continuous WAL archive and the
+# daily base backups (scheduledbackup.yaml). Inside it: cnpg-backups/postgres/{base,wals}.
+apiVersion: barmancloud.cnpg.io/v1
+kind: ObjectStore
+metadata:
+  name: rustfs
+spec:
+  configuration:
+    destinationPath: s3://cnpg-backups/
+    endpointURL: http://rustfs.rustfs.svc.cluster.local:9000
+    # http://<bucket>.rustfs.rustfs.svc... doesn't resolve: put the bucket in the path.
+    s3AddressingStyle: path
+    s3Credentials:
+      accessKeyId:
+        name: rustfs-credentials
+        key: ACCESS_KEY_ID
+      secretAccessKey:
+        name: rustfs-credentials
+        key: ACCESS_SECRET_KEY
+    wal:
+      compression: zstd
+    data:
+      compression: zstd
+
+  # Base backups older than this, and the WAL only they need, are deleted. Restores can
+  # go back to any point in this window.
+  retentionPolicy: 14d
+
+  instanceSidecarConfiguration:
+    # Newer boto3 adds checksums some S3-compatible stores reject. The plugin docs
+    # recommend these for non-AWS stores.
+    env:
+      - name: AWS_REQUEST_CHECKSUM_CALCULATION
+        value: when_required
+      - name: AWS_RESPONSE_CHECKSUM_VALIDATION
+        value: when_required

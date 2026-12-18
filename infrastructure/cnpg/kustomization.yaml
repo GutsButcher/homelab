@@ -1,10 +1,13 @@
-# CloudNativePG: the operator (cnpg-system) and the one shared PostgreSQL cluster
-# (postgres namespace, cluster/). See README.md for adding a database and for upgrades.
+# CloudNativePG: the operator and the Barman Cloud backup plugin (cnpg-system), and the
+# one shared PostgreSQL cluster (postgres namespace, cluster/). See README.md for adding
+# a database, backups and upgrades.
 #
-# One folder, one Application, so sync waves can order it: the operator and its CRDs
-# (wave 0) are Healthy before the Cluster (wave 1) is applied. As two Applications they
-# would sync in parallel in the infrastructure step, and the Cluster would race the
-# operator's admission webhook on a fresh install.
+# One folder, one Application, so sync waves can order it: the operator, the plugin and
+# their CRDs (wave 0) are Healthy before anything in cluster/ (waves 1-3) is applied. As
+# separate Applications they would sync in parallel in the infrastructure step, and the
+# Cluster would race the operator's admission webhook on a fresh install.
+#
+# The plugin needs cert-manager (infrastructure/cert-manager) for its certificates.
 #
 # No `namespace:` field here: it would also move cluster/ into cnpg-system.
 apiVersion: kustomize.config.k8s.io/v1beta1
@@ -33,6 +36,22 @@ helmCharts:
           # After an operator upgrade, swap the instance manager inside the running
           # PostgreSQL pods instead of restarting them one by one.
           ENABLE_INSTANCE_MANAGER_INPLACE_UPDATES: "true"
+
+  # Barman Cloud plugin: WAL archiving and base backups to S3 (RustFS). It must run in
+  # the operator's namespace. Upgrade: bump `version` (each chart release pins one
+  # plugin release, CRD included):
+  # https://github.com/cloudnative-pg/plugin-barman-cloud/releases
+  - name: plugin-barman-cloud
+    repo: https://cloudnative-pg.github.io/charts
+    version: 0.9.0 # plugin v0.16.0
+    releaseName: barman-cloud
+    namespace: cnpg-system
+    valuesInline:
+      # Upstream's names (Deployment barman-cloud, ...). The Service is always
+      # barman-cloud: the operator finds the plugin through it.
+      fullnameOverride: barman-cloud
+      crds:
+        create: true
 
 patches:
   # Never let a prune or an app delete remove the CRDs: deleting the Cluster CRD

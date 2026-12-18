@@ -1,16 +1,54 @@
-# The shared PostgreSQL cluster and, as apps arrive, one database + role per app.
-# Wave 1: applied only once the operator (wave 0, ../kustomization.yaml) is Healthy.
+# The shared PostgreSQL cluster, its backups and, as apps arrive, one database + role
+# per app. Everything here waits for the operator and the plugin (wave 0,
+# ../kustomization.yaml). Waves are set by kind (patches below), so new files need no
+# annotation:
+#   1  namespace, Secrets, ObjectStore   what the Cluster needs
+#   2  Cluster
+#   3  Database, DatabaseRole, ScheduledBackup
+# Databases must come after the Cluster: Argo CD holds a wave until each Database is
+# applied, which can't happen before its Cluster exists.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 
 namespace: postgres
 
-commonAnnotations:
-  argocd.argoproj.io/sync-wave: "1"
-
 resources:
   - namespace.yaml
+  - rustfs-credentials-sealed.yaml   # S3 credentials, same pair as infrastructure/rustfs
+  - objectstore.yaml                 # where backups go
   - cluster.yaml
+  - scheduledbackup.yaml             # daily base backup
   # Per app (README.md, "Add a database"):
   # - <app>.yaml          DatabaseRole + Database
-  # - <app>-sealed.yaml   the role's password
+  # - <app>-db-sealed.yaml   the role's password
+
+# The target ignores the patch's own apiVersion/kind/name. Order matters: the first
+# patch sets every resource's default, the later ones override it.
+patches:
+  - target:
+      kind: .*
+    patch: |-
+      apiVersion: any
+      kind: any
+      metadata:
+        name: any
+        annotations:
+          argocd.argoproj.io/sync-wave: "1"
+  - target:
+      kind: Cluster
+    patch: |-
+      apiVersion: any
+      kind: any
+      metadata:
+        name: any
+        annotations:
+          argocd.argoproj.io/sync-wave: "2"
+  - target:
+      kind: Database|DatabaseRole|ScheduledBackup
+    patch: |-
+      apiVersion: any
+      kind: any
+      metadata:
+        name: any
+        annotations:
+          argocd.argoproj.io/sync-wave: "3"
