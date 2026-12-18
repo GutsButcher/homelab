@@ -17,6 +17,9 @@ metadata:
     gethomepage.dev/group: Cluster Management
     gethomepage.dev/icon: argo-cd.png
     gethomepage.dev/href: https://argocd.gwynbliedd.com
+    # Status: Homepage looks for pods labeled app.kubernetes.io/name=<route name>
+    # ("argocd"), which no Argo CD pod has. Point it at the UI's pod instead.
+    gethomepage.dev/pod-selector: app.kubernetes.io/name=argocd-server
 spec:
   parentRefs:
     - name: traefik-gateway

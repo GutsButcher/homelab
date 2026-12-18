@@ -7,15 +7,6 @@ metadata:
   namespace: homepage
   labels:
     app.kubernetes.io/name: homepage
-  annotations:
-    # Homepage auto-discovery (needs `gateway: true` in kubernetes.yaml, see configmap.yaml)
-    gethomepage.dev/enabled: "true"
-    gethomepage.dev/name: Homepage
-    gethomepage.dev/description: Dynamically Detected Homepage
-    gethomepage.dev/group: Cluster Management
-    gethomepage.dev/icon: homepage.png
-    # The route itself is plain HTTP; the public URL is HTTPS.
-    gethomepage.dev/href: https://home.gwynbliedd.com
 spec:
   parentRefs:
     - name: traefik-gateway

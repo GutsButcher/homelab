@@ -8,7 +8,7 @@ metadata:
 data:
   kubernetes.yaml: |
     mode: cluster
-    gateway: true # discover HTTPRoutes (httproute.yaml annotations)
+    gateway: true # discover annotated HTTPRoutes (e.g. argocd/routes/httproute.yaml)
   settings.yaml: ""
   #settings.yaml: |
   #  providers:
