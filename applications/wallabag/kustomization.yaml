@@ -39,8 +39,5 @@ configMapGenerator:
       - SYMFONY__ENV__DATABASE_PORT=5432
       - SYMFONY__ENV__DATABASE_NAME=wallabag
       - SYMFONY__ENV__DATABASE_USER=wallabag
-      # Gmail sends as the account it logs in with, whatever this says.
-      - SYMFONY__ENV__FROM_EMAIL=abdulla.amash@gmail.com
-      - SYMFONY__ENV__TWOFACTOR_SENDER=abdulla.amash@gmail.com
       # The entrypoint's own database setup needs superuser credentials; never here.
       - POPULATE_DATABASE=False

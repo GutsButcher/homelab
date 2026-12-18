@@ -88,8 +88,9 @@ spec:
           envFrom:
             - configMapRef:
                 name: wallabag-env
-            # Gmail SMTP: SYMFONY__ENV__MAILER_DSN. Optional: without it wallabag runs
-            # and just can't send email.
+            # Gmail SMTP: SYMFONY__ENV__MAILER_DSN, SYMFONY__ENV__FROM_EMAIL and
+            # SYMFONY__ENV__TWOFACTOR_SENDER. Optional: without it wallabag runs and
+            # just can't send email (it only sends 2FA codes).
             - secretRef:
                 name: smtp
                 optional: true

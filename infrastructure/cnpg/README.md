@@ -82,8 +82,14 @@ Use the app name for the database and role: letters, digits and `_`.
 3. List `<app>.yaml` and `<app>-db-sealed.yaml` in `cluster/kustomization.yaml`, and the
    app's own sealed file in `applications/<app>/kustomization.yaml`. No sync-wave
    annotations needed: `cluster/kustomization.yaml` sets them by kind.
-4. Check, commit, push. The database and the app can go in the same push: the
-   infrastructure step runs first, and Argo CD holds it until the `Database` is applied.
+4. Check, commit, push. The database and the app can go in the same push, but a
+   **new** app does not wait for its database: the ApplicationSet syncs a brand-new
+   Application as soon as it creates it, before the infrastructure step has noticed
+   the change. Its pods fail to log in for the minute or so until the `Database`
+   exists (vaultwarden restarted twice on 2026-12-18; wallabag's init container
+   waited), then recover. An app that already exists does wait for the
+   infrastructure step. To avoid the restarts, push the database first and the app
+   once `infrastructure-cnpg` is Healthy again.
 
    ```bash
    kubectl kustomize --enable-helm --load-restrictor LoadRestrictionsNone infrastructure/cnpg
