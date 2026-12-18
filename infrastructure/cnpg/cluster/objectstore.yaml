@@ -1,5 +1,6 @@
 # Backup destination for the Barman Cloud plugin: RustFS (infrastructure/rustfs),
-# bucket cnpg-backups, created on first use. Holds the continuous WAL archive and the
+# bucket cnpg-backups. The bucket must exist: Barman doesn't create it, RustFS's
+# buckets Job does (infrastructure/rustfs/buckets-job.yaml). Holds the WAL archive and the
 # daily base backups (scheduledbackup.yaml). Inside it: cnpg-backups/postgres/{base,wals}.
 apiVersion: barmancloud.cnpg.io/v1
 kind: ObjectStore
