@@ -1,0 +1,43 @@
+# rustfs.gwynbliedd.com: the RustFS console, behind Pangolin SSO
+# (infrastructure/newt/blueprint.yaml). Open https://rustfs.gwynbliedd.com/rustfs/console/
+#
+# The console is a web app that makes every API call to its own origin: the admin API
+# (/rustfs/admin/...), login and the S3 API itself (/<bucket>/...). Only the app's own
+# files live on port 9001. So one hostname, split by path: /rustfs/console -> 9001,
+# everything else -> 9000. The S3 API is therefore reachable here too, but only with a
+# Pangolin session: S3 clients (aws, barman) keep using the in-cluster Service.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: rustfs
+  labels:
+    app.kubernetes.io/name: rustfs
+  annotations:
+    gethomepage.dev/enabled: "true"
+    gethomepage.dev/name: RustFS
+    gethomepage.dev/description: S3 storage (CNPG backups)
+    gethomepage.dev/group: Cluster Management
+    gethomepage.dev/icon: rustfs.png
+    gethomepage.dev/href: https://rustfs.gwynbliedd.com/rustfs/console/
+spec:
+  parentRefs:
+    - name: traefik-gateway
+      namespace: kube-system
+      sectionName: web
+  hostnames:
+    - rustfs.gwynbliedd.com
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /rustfs/console
+      backendRefs:
+        - name: rustfs
+          port: 9001
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /
+      backendRefs:
+        - name: rustfs
+          port: 9000

@@ -2,7 +2,7 @@
 # (infrastructure/cnpg, ObjectStore `rustfs`, bucket cnpg-backups).
 #
 #   S3 API   http://rustfs.rustfs.svc.cluster.local:9000
-#   Console  kubectl port-forward -n rustfs svc/rustfs 9001  ->  http://localhost:9001
+#   Console  https://rustfs.gwynbliedd.com/rustfs/console/  (Pangolin SSO, httproute.yaml)
 #   Login    kubectl get secret rustfs-credentials -n rustfs -o go-template='{{range $k, $v := .data}}{{$k}}={{$v | base64decode}}{{"\n"}}{{end}}'
 #
 # Upgrade: the image tag in deployment.yaml. https://github.com/rustfs/rustfs/releases
@@ -20,4 +20,5 @@ resources:
   - pvc.yaml
   - deployment.yaml
   - service.yaml
+  - httproute.yaml     # rustfs.gwynbliedd.com
   - buckets-job.yaml   # creates the buckets (BUCKETS); reruns when the file changes

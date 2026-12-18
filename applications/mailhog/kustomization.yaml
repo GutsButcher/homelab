@@ -1,0 +1,18 @@
+# MailHog: SMTP sink for the cluster's apps. Accepts any mail, delivers none: every
+# message shows up in the web UI instead. For apps that need to send email
+# (verification, password reset, alerts) without a real mail server.
+#
+#   SMTP  mailhog.mailhog.svc.cluster.local:1025   no auth, no TLS, any sender/recipient
+#   UI    https://mailhog.gwynbliedd.com            (Pangolin SSO)
+#
+# Messages are kept in memory: a restart empties the inbox.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: mailhog
+
+resources:
+  - namespace.yaml
+  - deployment.yaml
+  - service.yaml
+  - httproute.yaml

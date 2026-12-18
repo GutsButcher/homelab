@@ -1,0 +1,30 @@
+# mailhog.gwynbliedd.com: the web UI, behind Pangolin SSO (infrastructure/newt/blueprint.yaml).
+# SMTP (1025) stays in-cluster only.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: mailhog
+  labels:
+    app.kubernetes.io/name: mailhog
+  annotations:
+    gethomepage.dev/enabled: "true"
+    gethomepage.dev/name: MailHog
+    gethomepage.dev/description: Mail from the cluster's apps
+    gethomepage.dev/group: Cluster Management
+    gethomepage.dev/icon: mailhog.png
+    gethomepage.dev/href: https://mailhog.gwynbliedd.com
+spec:
+  parentRefs:
+    - name: traefik-gateway
+      namespace: kube-system
+      sectionName: web
+  hostnames:
+    - mailhog.gwynbliedd.com
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /
+      backendRefs:
+        - name: mailhog
+          port: 8025

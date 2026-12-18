@@ -34,6 +34,30 @@ public-resources:
         port: 80
         method: http
 
+  rustfs:
+    name: RustFS
+    mode: http
+    # Console at /rustfs/console/. The path split between console and API is in the
+    # HTTPRoute (infrastructure/rustfs/httproute.yaml).
+    full-domain: rustfs.gwynbliedd.com
+    auth:
+      sso-enabled: true
+    targets:
+      - hostname: traefik.kube-system.svc.cluster.local
+        port: 80
+        method: http
+
+  mailhog:
+    name: MailHog
+    mode: http
+    full-domain: mailhog.gwynbliedd.com
+    auth:
+      sso-enabled: true
+    targets:
+      - hostname: traefik.kube-system.svc.cluster.local
+        port: 80
+        method: http
+
   argocd:
     name: Argo CD
     mode: http
