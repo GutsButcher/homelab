@@ -1,0 +1,51 @@
+# argocd.gwynbliedd.com through the shared Gateway. HTTP only: TLS ends at Pangolin,
+# and argocd-server runs with server.insecure (configmaps/argocd-cmd-params-cm.yaml).
+#
+# Pangolin puts SSO in front of the whole hostname, except the two webhook paths
+# below (rules in infrastructure/newt/blueprint.yaml). Those check GitHub's signature
+# against webhook.github.secret instead, and reject anything unsigned.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: argocd
+  labels:
+    app.kubernetes.io/name: argocd
+  annotations:
+    gethomepage.dev/enabled: "true"
+    gethomepage.dev/name: Argo CD
+    gethomepage.dev/description: GitOps
+    gethomepage.dev/group: Cluster Management
+    gethomepage.dev/icon: argo-cd.png
+    gethomepage.dev/href: https://argocd.gwynbliedd.com
+spec:
+  parentRefs:
+    - name: traefik-gateway
+      namespace: kube-system
+      sectionName: web
+  hostnames:
+    - argocd.gwynbliedd.com
+  rules:
+    # GitHub push webhook #2: the ApplicationSet controller re-reads the repo's folders,
+    # so a new folder becomes an Application immediately (otherwise within 3 minutes).
+    # Its receiver only answers on /api/webhook, hence the rewrite.
+    - matches:
+        - path:
+            type: Exact
+            value: /api/webhook/appset
+      filters:
+        - type: URLRewrite
+          urlRewrite:
+            path:
+              type: ReplaceFullPath
+              replaceFullPath: /api/webhook
+      backendRefs:
+        - name: argocd-applicationset-controller
+          port: 7000
+    # Everything else, including GitHub push webhook #1 (/api/webhook): argocd-server.
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /
+      backendRefs:
+        - name: argocd-server
+          port: 80

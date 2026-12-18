@@ -33,3 +33,24 @@ public-resources:
       - hostname: traefik.kube-system.svc.cluster.local
         port: 80
         method: http
+
+  argocd:
+    name: Argo CD
+    mode: http
+    full-domain: argocd.gwynbliedd.com
+    # GitHub can't log in, so its two webhook paths skip SSO (exact paths only).
+    # Argo CD verifies GitHub's signature on them and rejects unsigned requests.
+    # Everything else on this hostname still requires the Pangolin login.
+    rules:
+      - action: allow
+        match: path
+        value: /api/webhook
+      - action: allow
+        match: path
+        value: /api/webhook/appset
+    auth:
+      sso-enabled: true
+    targets:
+      - hostname: traefik.kube-system.svc.cluster.local
+        port: 80
+        method: http

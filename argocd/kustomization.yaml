@@ -13,8 +13,11 @@ resources:
   - install           # upstream Argo CD, pinned
   - projects          # AppProjects
   - applicationsets   # the root ApplicationSet
+  - routes            # argocd.gwynbliedd.com (HTTPRoute)
+  - secrets           # SealedSecrets (GitHub webhook)
 
 # Config: merged over upstream's ConfigMaps, so only our keys live here.
 patches:
   - path: configmaps/argocd-cm.yaml
   - path: configmaps/argocd-cmd-params-cm.yaml
+  - path: secrets/argocd-secret-webhook.yaml
