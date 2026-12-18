@@ -1,15 +1,17 @@
 # Creates the buckets RustFS's users expect. Barman's WAL archiver does not create its
 # bucket (NoSuchBucket), whatever the plugin docs say, so CNPG backups need this.
 #
-# Idempotent: Argo CD runs it after every sync of this Application (PostSync hook) and
-# replaces the previous run. To add a bucket, add it to BUCKETS.
+# A plain resource, not an Argo CD hook: Argo CD ignores hooks when comparing git with
+# the cluster, so a change to a hook alone never triggers a sync, and never runs it.
+# As a resource it runs when first created and again whenever this file changes: a Job
+# can't be updated, so Argo CD deletes and recreates it (Force + Replace). It stays
+# afterwards as Completed. Idempotent. To add a bucket, add it to BUCKETS.
 apiVersion: batch/v1
 kind: Job
 metadata:
   name: rustfs-buckets
   annotations:
-    argocd.argoproj.io/hook: PostSync
-    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+    argocd.argoproj.io/sync-options: Force=true,Replace=true
 spec:
   backoffLimit: 6
   template:

@@ -20,4 +20,4 @@ resources:
   - pvc.yaml
   - deployment.yaml
   - service.yaml
-  - buckets-job.yaml   # creates the buckets (BUCKETS), after every sync
+  - buckets-job.yaml   # creates the buckets (BUCKETS); reruns when the file changes
