@@ -6,3 +6,7 @@ notes/
 test/
 # kustomize --enable-helm chart cache
 charts/
+
+# Local research output (describes the setup in detail; never push)
+reports/
+research_notes/
