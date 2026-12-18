@@ -20,7 +20,7 @@ configMapGenerator:
 helmCharts:
   - name: newt
     repo: https://charts.fossorial.io
-    version: 1.6.1 # app 1.20.0, pinned to what was live at takeover
+    version: 1.8.0 # app (Newt) 1.22.1
     releaseName: newt
     namespace: newt
     valuesInline:
