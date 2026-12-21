@@ -1,0 +1,78 @@
+deploymentStrategy:
+  type: Recreate
+
+persistence:
+  type: pvc
+  enabled: true
+  size: 1Gi
+
+admin:
+  existingSecret: grafana-admin
+  userKey: admin-user
+  passwordKey: admin-password
+
+grafana.ini:
+  server:
+    root_url: https://grafana.gwynbliedd.com
+
+service:
+  enabled: true
+  type: ClusterIP
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 256Mi
+  limits:
+    memory: 400Mi
+
+# Gateways need basic auth; password comes from the same secret as the gateways
+envValueFrom:
+  LGTM_GATEWAY_PASSWORD:
+    secretKeyRef:
+      name: lgtm-gateway-auth
+      key: password
+
+datasources:
+  datasources.yaml:
+    apiVersion: 1
+    datasources:
+      - name: Mimir
+        uid: mimir
+        type: prometheus
+        access: proxy
+        url: http://mimir-gateway.monitoring.svc.cluster.local/prometheus
+        isDefault: true
+        editable: false
+        basicAuth: true
+        basicAuthUser: alloy
+        secureJsonData:
+          basicAuthPassword: $LGTM_GATEWAY_PASSWORD
+        jsonData:
+          prometheusType: Mimir
+          timeInterval: 30s
+
+      - name: Loki
+        uid: loki
+        type: loki
+        access: proxy
+        url: http://loki-gateway.monitoring.svc.cluster.local
+        isDefault: false
+        editable: false
+        basicAuth: true
+        basicAuthUser: alloy
+        secureJsonData:
+          basicAuthPassword: $LGTM_GATEWAY_PASSWORD
+
+      - name: Mimir Alertmanager
+        uid: mimir-alertmanager
+        type: alertmanager
+        access: proxy
+        url: http://mimir-gateway.monitoring.svc.cluster.local
+        editable: false
+        basicAuth: true
+        basicAuthUser: alloy
+        secureJsonData:
+          basicAuthPassword: $LGTM_GATEWAY_PASSWORD
+        jsonData:
+          implementation: mimir

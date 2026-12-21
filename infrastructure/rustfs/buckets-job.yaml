@@ -44,7 +44,7 @@ spec:
               done
           env:
             - name: BUCKETS
-              value: cnpg-backups # space-separated
+              value: cnpg-backups lgtm # space-separated
             - name: S3_ENDPOINT
               value: http://rustfs.rustfs.svc.cluster.local:9000
             - name: AWS_DEFAULT_REGION

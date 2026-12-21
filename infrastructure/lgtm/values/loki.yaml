@@ -1,0 +1,139 @@
+# =============================================================================
+# Grafana Loki (grafana-community/loki) — central logs backend
+# Mode: Monolithic — fits up to ~tens of GB/day, no HA
+# =============================================================================
+# Scale path: Monolithic -> Distributed (skip SimpleScalable, deprecated in Loki 4)
+# Move to Distributed only when approaching ~tens of GB/day
+deploymentMode: Monolithic
+
+serviceAccount:
+  create: true
+  name: loki
+
+loki:
+  # false = single tenant ("fake"). Set true if you want per-cluster tenants (X-Scope-OrgID)
+  auth_enabled: false
+  commonConfig:
+    # Must be 1 with a single replica (chart default 3 would break writes)
+    replication_factor: 1
+
+  # Never edit an existing entry; add a new one with a future "from" date to change schema
+  schemaConfig:
+    configs:
+      - from: "2024-04-01"
+        store: tsdb
+        object_store: s3
+        schema: v13
+        index:
+          prefix: loki_index_
+          period: 24h
+
+  ingester:
+    chunk_encoding: snappy
+
+  querier:
+    # Parallel queries per pod. Lower to 2 if OOMKilled on big queries
+    max_concurrent: 4
+
+  # Powers "Patterns" in Grafana Explore Logs. Disable to save ~100-300Mi if tight
+  pattern_ingester:
+    enabled: true
+
+  compactor:
+    retention_enabled: true
+    delete_request_store: s3
+    working_directory: /var/loki/compactor
+
+  limits_config:
+    allow_structured_metadata: true
+    volume_enabled: true
+    reject_old_samples: false
+    # Retention: 744h = 31 days. Longer = more S3 cost, no memory impact
+    retention_period: 744h
+    # Per-tenant ingest limits (defaults 4MB/s, 6MB burst). If agents get 429s, raise:
+    # ingestion_rate_mb: 10
+    # ingestion_burst_size_mb: 20
+    # If "stream limit exceeded" errors appear (default 5000 streams/tenant), raise:
+    # max_global_streams_per_user: 10000
+
+  storage:
+    type: s3
+    bucketNames:
+      chunks: lgtm
+      ruler: lgtm
+    use_thanos_objstore: true
+    object_store:
+      type: s3
+      storage_prefix: loki
+      s3:
+        endpoint: rustfs.rustfs.svc.cluster.local:9000
+        region: us-east-1
+        insecure: true
+
+# --- Single binary: all Loki components in one pod ---------------------------
+singleBinary:
+  # Keep 1. Going >1 needs replication_factor review -> at that point go Distributed
+  replicas: 1
+  extraEnvFrom:
+    - secretRef:
+        name: lgtm-s3
+  persistence:
+    enabled: true
+    # WAL + compactor scratch. Raise if PVC usage > 70%
+    size: 3Gi
+  resources:
+    # Sizing guide:
+    #   <10 GB/day   -> 1Gi req / 2Gi limit  (current)
+    #   10-30 GB/day -> 2Gi req / 4Gi limit
+    #   OOMKilled or memory > 80% of limit -> bump one step
+    # CPU: raise if `kubectl top` shows sustained usage above the request
+    requests:
+      cpu: 150m
+      memory: 512Mi
+    limits:
+      memory: 1Gi # chart sets GOMEMLIMIT = 85% of this
+
+# --- SimpleScalable targets: must be 0 in Monolithic mode ---------------------
+# Chart defaults them to 3; validation rejects mixing modes
+read:
+  replicas: 0
+write:
+  replicas: 0
+backend:
+  replicas: 0
+
+# --- Caches -------------------------------------------------------------------
+chunksCache:
+  # Off: default would request ~9.8Gi. Enable (allocatedMemory: 1024) when
+  # queries over older logs get slow and you have spare RAM
+  enabled: false
+
+resultsCache:
+  # Speeds up repeated dashboard queries. Raise memory to 512 if hit rate is low
+  enabled: true
+  allocatedMemory: 256 # MB
+  allocatedCPU: 50m # chart default 500m is far too much for a tiny cache
+
+# --- Gateway (nginx entrypoint for push + query) ------------------------------
+gateway:
+  enabled: true
+  # Raise to 2 if push latency rises (default anti-affinity needs 2 nodes)
+  replicas: 1
+  service:
+    type: ClusterIP
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      memory: 256Mi
+  # Basic auth for Alloy pushes + Grafana
+  basicAuth:
+    enabled: true
+    existingSecret: lgtm-gateway-auth
+
+# --- Off: test job / canary (MinIO subchart removed in chart v21) -------------
+test:
+  enabled: false
+lokiCanary:
+  enabled: false

@@ -1,0 +1,227 @@
+# =============================================================================
+# Grafana Mimir (mimir-distributed) — central metrics backend
+# Sized for: ~150k–400k active series, ~10k samples/s, shared small cluster
+# CPU requests are idle-sized: raise any that `kubectl top` shows above request
+# =============================================================================
+
+serviceAccount:
+  create: true
+  name: mimir
+
+global:
+  extraEnvFrom:
+    - secretRef:
+        name: lgtm-s3
+
+# --- Mimir configuration ------------------------------------------------------
+mimir:
+  structuredConfig:
+    common:
+      storage:
+        backend: s3
+        s3:
+          endpoint: rustfs.rustfs.svc.cluster.local:9000
+          region: us-east-1
+          bucket_name: lgtm
+          bucket_lookup_type: path
+          insecure: true
+          dualstack_enabled: false
+
+    alertmanager:
+      sharding_ring:
+        replication_factor: 1
+
+    store_gateway:
+      sharding_ring:
+        replication_factor: 1
+
+    blocks_storage:
+      storage_prefix: mimirblocks
+      s3:
+        bucket_name: lgtm
+
+    alertmanager_storage:
+      storage_prefix: mimiralertmanager
+      s3:
+        bucket_name: lgtm
+
+    ruler_storage:
+      storage_prefix: mimirruler
+      s3:
+        bucket_name: lgtm
+
+    limits:
+      compactor_blocks_retention_period: 14d
+      # Defaults (150k series / 10k samples/s per tenant) are below your expected load
+      max_global_series_per_user: 500000
+      ingestion_rate: 30000
+      ingestion_burst_size: 300000
+
+    querier:
+      # Fewer parallel queries per querier = lower memory spikes on a small pod
+      max_concurrent: 4
+
+# --- Disable bundled MinIO (Mimir chart still ships it, default true) --------
+minio:
+  enabled: false
+
+# --- Kafka (ingest-storage architecture) --------------------------------------
+kafka:
+  enabled: true
+  logRetentionHours: 6 # only needed for replay after ingester restarts
+  persistence:
+    enabled: true
+    size: 2Gi # watch usage after day 1; raise if it fills
+  resources:
+    requests:
+      cpu: 150m
+      memory: 512Mi
+    limits:
+      memory: 1024Mi
+
+# --- Write path ---------------------------------------------------------------
+distributor:
+  replicas: 1
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      memory: 512Mi
+
+ingester:
+  replicas: 1 # no ingester HA; Kafka holds data for replay
+  persistentVolume:
+    enabled: true
+    size: 2Gi
+  resources:
+    requests:
+      cpu: 200m # first to raise once all clusters push (~300-500m)
+      memory: 1Gi
+    limits:
+      memory: 1.5Gi
+  zoneAwareReplication:
+    enabled: false
+
+# --- Read path ----------------------------------------------------------------
+querier:
+  replicas: 1
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      memory: 378Mi
+
+query_frontend:
+  replicas: 1
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      memory: 312Mi
+
+query_scheduler:
+  replicas: 1
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      memory: 256Mi
+
+store_gateway:
+  replicas: 1
+  persistentVolume:
+    enabled: true
+    size: 2Gi
+  resources:
+    requests:
+      cpu: 100m
+      memory: 250Mi
+    limits:
+      memory: 400Mi
+  zoneAwareReplication:
+    enabled: false
+
+# --- Backend ------------------------------------------------------------------
+compactor:
+  replicas: 1
+  persistentVolume:
+    enabled: true
+    size: 2Gi
+  resources:
+    requests:
+      cpu: 50m
+      memory: 256Mi
+    limits:
+      memory: 700Mi
+
+alertmanager:
+  enabled: true
+  replicas: 1
+  statefulSet:
+    enabled: true
+  persistentVolume:
+    enabled: true
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      memory: 256Mi
+
+ruler:
+  enabled: false # enable later if you evaluate rules in Mimir
+  replicas: 1
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      memory: 512Mi
+
+overrides_exporter:
+  replicas: 1
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      memory: 128Mi
+
+# --- Rollout operator (subchart; default request 100m) ------------------------
+rollout_operator:
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      memory: 256Mi
+
+# --- Caches (off for now; enable index/metadata later to cut S3 GETs) ---------
+chunks-cache:
+  enabled: false
+index-cache:
+  enabled: false
+metadata-cache:
+  enabled: false
+results-cache:
+  enabled: false
+
+# --- Gateway (nginx entrypoint for push + query) ------------------------------
+gateway:
+  enabled: true
+  replicas: 1
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      memory: 256Mi
+  # Basic auth for Alloy pushes + Grafana
+  nginx:
+    basicAuth:
+      enabled: true
+      existingSecret: lgtm-gateway-auth
