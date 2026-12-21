@@ -1,0 +1,31 @@
+# mcp.gwynbliedd.com/aws-docs/... -> the pod, with the prefix stripped, so
+# https://mcp.gwynbliedd.com/aws-docs/mcp reaches the server's /mcp.
+# Public, no Pangolin SSO (infrastructure/newt/blueprint.yaml): MCP clients can't get
+# through a Pangolin login. The server requires its bearer token instead.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: aws-docs
+  labels:
+    app.kubernetes.io/name: aws-docs
+spec:
+  parentRefs:
+    - name: traefik-gateway
+      namespace: kube-system
+      sectionName: web
+  hostnames:
+    - mcp.gwynbliedd.com
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /aws-docs
+      filters:
+        - type: URLRewrite
+          urlRewrite:
+            path:
+              type: ReplacePrefixMatch
+              replacePrefixMatch: /
+      backendRefs:
+        - name: aws-docs
+          port: 80

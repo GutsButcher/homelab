@@ -1,0 +1,13 @@
+---
+apiVersion: bitnami.com/v1alpha1
+kind: SealedSecret
+metadata:
+  name: aws-docs-auth
+  namespace: mcp-servers
+spec:
+  encryptedData:
+    MCP_AUTH_TOKEN: AgBw+hz1bGZ1133e1xDu7udxTrAyhYuU0HQhRgN3H+2MH+ZvMI0onL1C2ok+Kn/P5ZpWfTR7J5e2furPi0YcHfxTfyVkRkbJ/7DpKp7644uJD6AkqlEorWcxuKdj62++lkIkKpQAspHo4NPYNEhw8SJ2evGZK4bA+0gjHTVAUCws4Y35R4gjOIsnmkNM1aVFOmMxmetLoqMCXHl3/GX5p/MTT5d80/Rtdti/u7OHVdtv9Mav1dPx/DIHp33jYgUQ6tbJj0QOeC4pRlGQXW+UGioaHl9dWPNuAbVczSEZ6DktEQnWy2SWrgIYNesmcWLindPT6AwW5VfWfRk5QpTKu/cR4m0IczB/giYyym+OMi4ry6ar/u4SOMeYLTEZaGcVm/nDfKOZDo0GhOlFd0qkOl772PAN5/rhZAQqSK7sB2jITNexFno0S4UNgfaWXnveoMFktl/fIWxk3J+aiS5dLDu5yD4z4NOQBVQgyT1rxVokdNEyRw6WuO3Vp+3c0tFUVeFjAkAkAS2d6ZZJHTVAm3bqLDDpESmhVfROOqw78lYhSweXOC204aBDL3Oqua/GZEGDSW8FOsBJRZ1k4i48kYTCrqNYfyHXLtRISTpiApq2EtBz/miU//U+42iR+9OSxBevRkzfZ6DYqjjZcyaYRtncr/APGAB9wPqOTpfQ457quCAbIz8VHJexs+ZG1x1C+/nh3z1DaaN8SlfdjLr3H4CC9zSqutVy7wS34CvlO/jlB/o/MbLhXQ2RwByH4YRfavjQCbsqL/gV+9e/aH80rKtX
+  template:
+    metadata:
+      name: aws-docs-auth
+      namespace: mcp-servers

@@ -1,0 +1,30 @@
+# aws-docs: AWS documentation for agents (search, read pages/sections/tables, recommend),
+# from github.com/awslabs/mcp (src/aws-documentation-mcp-server). Read-only, public docs:
+# no AWS account or credentials involved.
+#
+#   URL      https://mcp.gwynbliedd.com/aws-docs/mcp   (MCP streamable HTTP)
+#   Auth     header `Authorization: Bearer <token>`, from the Secret aws-docs-auth:
+#            kubectl -n mcp-servers get secret aws-docs-auth -o jsonpath='{.data.MCP_AUTH_TOKEN}' | base64 -d
+#   Image    upstream's own; serve.py replaces its stdio-only entrypoint
+#
+# Upgrade: the image tag in deployment.yaml. serve.py imports upstream's `mcp` object, so
+# check the pod starts afterwards.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  # MCP_AUTH_TOKEN. Read only at start: after changing it,
+  # `kubectl -n mcp-servers rollout restart deploy/aws-docs`.
+  - auth-sealed.yaml
+  - deployment.yaml
+  - service.yaml
+  - httproute.yaml
+
+# The hash suffix restarts the pod when serve.py changes.
+configMapGenerator:
+  - name: aws-docs
+    options:
+      labels:
+        app.kubernetes.io/name: aws-docs
+    files:
+      - serve.py

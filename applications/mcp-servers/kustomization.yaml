@@ -1,0 +1,18 @@
+# MCP servers for AI agents and coding assistants, one folder each, all in the
+# mcp-servers namespace.
+#
+#   Public       https://mcp.gwynbliedd.com/<server>/mcp   (Pangolin resource `mcp`,
+#                infrastructure/newt/blueprint.yaml: no SSO, each server checks a token)
+#   In-cluster   http://<server>.mcp-servers.svc.cluster.local/mcp
+#
+# To add one: copy grafana-docs/, rename it, list it below. Its HTTPRoute takes the
+# next path on mcp.gwynbliedd.com, so the Pangolin resource needs no change.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: mcp-servers
+
+resources:
+  - namespace.yaml
+  - aws-docs
+  - grafana-docs

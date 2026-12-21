@@ -1,0 +1,13 @@
+---
+apiVersion: bitnami.com/v1alpha1
+kind: SealedSecret
+metadata:
+  name: grafana-docs-auth
+  namespace: mcp-servers
+spec:
+  encryptedData:
+    MCP_AUTH_TOKEN: AgACGKsBuyDsCWukC9xlfYTW6XGpLHpV7y7jYXW+EOcJogM/K1bKL3wg5mEgRCCbmTVXATWF/qwtwicODmROXCFrvvrJgJGnh26bYY0jA6Gn/j1Yrh4qHAREQd5XIcDMOdFgFcYHeU3YLVtIv2jjQbC8WkbkcXI27PQXX1+tLxAUtKm9zvPDbMpVnlT0dNjfZ858gA32ECm93m3PZ5lYwK5t3IstqRam9SsYN1gSm3qtJChFVkxBz6rr6XZQCVPA0QoHFR6M3yKsP4JoF7J2LnedmWT9wc5hOcEZrYAwkWTj0JwoF1wABHKi/mLx5C49Y/m4fTIBaKsGYx0+OqP0kUuvdY8wwUZ3JZawaI+y+lLYqkrB1wR4OcaCencAYYWosyn9zd173EQh+AuPvU9DTdTunMRPkS2q66mgUQ4KURdGX4zdrk/mW9tXKyz1LPv5ih9HqzjIDTnWL+wWs67UfUuZneBwhOKnODJvG5zRwnJ2CFRZOPkLHSZXqx+gxHyrnjfiCrNyph1CNPEdYBatfbaYmAF+EVwzyNIK09bqwgroVBO9r4XtMAdC5rT1B2VYgwWilBDsct6L4Io3ujttZCLcR0Z6en6sg/OikTK7Ccbvnn0FveT5RHiaRFk8VrgxHOJd8+ZMSY2tBTlwLW1ulSWQiltdG3kt40Wa4e39NeePkRcrQWDXV8p6UWUD6GEU16Q03bMV7OpD/1BKmsThnR2IQSka+ZX5n+G3gLyLU+FOM3lFf5b2gDTYmpmiOT8Hji9VPzFLs7bi/0YjF3JsNBcO
+  template:
+    metadata:
+      name: grafana-docs-auth
+      namespace: mcp-servers

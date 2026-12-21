@@ -1,0 +1,23 @@
+# grafana-docs: Grafana Labs documentation for agents (search_docs, get_doc_outline,
+# get_doc, list_products), from github.com/grafana/mcp-doc-server. Read-only; it only
+# fetches https://grafana.com/docs/.
+#
+#   URL      https://mcp.gwynbliedd.com/grafana-docs/mcp   (MCP streamable HTTP)
+#   Auth     header `Authorization: Bearer <token>`. The token is in the Secret
+#            grafana-docs-auth (auth-sealed.yaml); read it back with
+#            kubectl -n mcp-servers get secret grafana-docs-auth -o jsonpath='{.data.MCP_AUTH_TOKEN}' | base64 -d
+#   Image    docker.io/gwynbliedd/grafana-docs-mcp, built from images/grafana-docs-mcp/
+#            (upstream is stdio-only; the image adds the HTTP transport)
+#
+# Upgrade: rebuild the image (images/grafana-docs-mcp/README.md), then bump the tag in
+# deployment.yaml.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  # MCP_AUTH_TOKEN. Read only at start: after changing it,
+  # `kubectl -n mcp-servers rollout restart deploy/grafana-docs`.
+  - auth-sealed.yaml
+  - deployment.yaml
+  - service.yaml
+  - httproute.yaml

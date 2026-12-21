@@ -68,6 +68,18 @@ public-resources:
         port: 80
         method: http
 
+  # Also public on purpose: every MCP server in applications/mcp-servers/, one path each
+  # (/grafana-docs/mcp, ...). MCP clients (Claude Code, Cursor, ...) can't do a Pangolin
+  # login either; each server requires its own bearer token.
+  mcp:
+    name: MCP servers
+    mode: http
+    full-domain: mcp.gwynbliedd.com
+    targets:
+      - hostname: traefik.kube-system.svc.cluster.local
+        port: 80
+        method: http
+
   argocd:
     name: Argo CD
     mode: http

@@ -1,0 +1,21 @@
+# ko (https://ko.build) builds this Go module straight into an image, no Dockerfile or
+# Docker daemon needed. Build command: README.md.
+#
+# Base: static, nonroot (uid 65532), CA certificates included (the server fetches
+# https://grafana.com). Pinned by digest, so a rebuild gives the same image; to update it,
+# take the current digest of gcr.io/distroless/static-debian13:nonroot.
+defaultBaseImage: gcr.io/distroless/static-debian13:nonroot@sha256:8ce6dd87e9823c5b48dcfb2c8604714ccb351ce59607327bcc4957448da279b5
+defaultPlatforms:
+  - linux/amd64
+  - linux/arm64
+
+builds:
+  - id: grafana-docs-mcp
+    main: .
+    env:
+      - CGO_ENABLED=0
+    flags:
+      - -trimpath
+    ldflags:
+      - -s
+      - -w
