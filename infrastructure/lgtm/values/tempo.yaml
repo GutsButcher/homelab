@@ -43,7 +43,6 @@ tempo:
         - ALL
 
   receivers:
-    jaeger: null
     otlp:
       protocols:
         grpc:
