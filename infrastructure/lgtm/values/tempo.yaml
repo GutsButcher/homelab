@@ -1,0 +1,83 @@
+serviceAccount:
+  create: true
+  name: tempo
+  automountServiceAccountToken: false
+
+persistence:
+  enabled: true
+  storageClassName: local-path
+  annotations: {}
+  size: 3Gi
+
+tempo:
+  retention: 168h
+  reportingEnabled: false
+
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      memory: 1Gi
+
+  extraArgs:
+    config.expand-env: "true"
+
+  extraEnvFrom:
+    - secretRef:
+        name: lgtm-s3
+
+  extraEnv:
+    - name: GOMEMLIMIT
+      value: 850MiB
+    - name: LGTM_GATEWAY_PASSWORD
+      valueFrom:
+        secretKeyRef:
+          name: lgtm-gateway-auth
+          key: password
+
+  securityContext:
+    allowPrivilegeEscalation: false
+    capabilities:
+      drop:
+        - ALL
+
+  receivers:
+    jaeger: null
+    otlp:
+      protocols:
+        grpc:
+          endpoint: 0.0.0.0:4317
+        http:
+          endpoint: 0.0.0.0:4318
+
+  storage:
+    trace:
+      backend: s3
+      s3:
+        bucket: lgtm
+        prefix: tempo
+        endpoint: rustfs.rustfs.svc.cluster.local:9000
+        region: us-east-1
+        insecure: true
+        forcepathstyle: true
+      wal:
+        path: /var/tempo/wal
+
+  overrides:
+    defaults:
+      metrics_generator:
+        processors:
+          - service-graphs
+          - span-metrics
+
+  metricsGenerator:
+    enabled: true
+    storage:
+      path: /var/tempo/metrics
+      remote_write:
+        - url: http://mimir-gateway.monitoring.svc.cluster.local/api/v1/push
+          send_exemplars: true
+          basic_auth:
+            username: alloy
+            password: ${LGTM_GATEWAY_PASSWORD}

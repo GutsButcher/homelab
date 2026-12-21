@@ -64,6 +64,25 @@ datasources:
         secureJsonData:
           basicAuthPassword: $LGTM_GATEWAY_PASSWORD
 
+      - name: Tempo
+        uid: tempo
+        type: tempo
+        access: proxy
+        url: http://tempo.monitoring.svc.cluster.local:3200
+        editable: false
+        jsonData:
+          serviceMap:
+            datasourceUid: mimir
+          nodeGraph:
+            enabled: true
+          tracesToLogsV2:
+            datasourceUid: loki
+            spanStartTimeShift: -5m
+            spanEndTimeShift: 5m
+            filterByTraceID: true
+          tracesToMetrics:
+            datasourceUid: mimir
+
       - name: Mimir Alertmanager
         uid: mimir-alertmanager
         type: alertmanager
