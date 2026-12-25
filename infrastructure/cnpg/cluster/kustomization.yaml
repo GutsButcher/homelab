@@ -23,8 +23,6 @@ resources:
   - vaultwarden-db-sealed.yaml
   - linkwarden.yaml
   - linkwarden-db-sealed.yaml
-  - wallabag.yaml
-  - wallabag-db-sealed.yaml
   # Per app (README.md, "Add a database"):
   # - <app>.yaml          DatabaseRole + Database
   # - <app>-db-sealed.yaml   the role's password
