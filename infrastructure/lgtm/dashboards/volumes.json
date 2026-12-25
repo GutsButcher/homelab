@@ -1,0 +1,1425 @@
+{
+ "uid": "admin-volumes",
+ "title": "Volumes",
+ "description": "Persistent volumes of all clusters: utilization, growth, unused and left-behind volumes.",
+ "tags": [
+  "admin"
+ ],
+ "editable": false,
+ "timezone": "browser",
+ "schemaVersion": 39,
+ "time": {
+  "from": "now-3h",
+  "to": "now"
+ },
+ "refresh": "1m",
+ "graphTooltip": 1,
+ "links": [
+  {
+   "title": "All Clusters",
+   "type": "link",
+   "icon": "dashboard",
+   "url": "/d/admin-fleet",
+   "keepTime": true,
+   "includeVars": false,
+   "targetBlank": false,
+   "tooltip": ""
+  },
+  {
+   "title": "Cluster Details",
+   "type": "link",
+   "icon": "dashboard",
+   "url": "/d/admin-cluster",
+   "keepTime": true,
+   "includeVars": false,
+   "targetBlank": false,
+   "tooltip": ""
+  },
+  {
+   "title": "Nodes",
+   "type": "link",
+   "icon": "dashboard",
+   "url": "/d/admin-nodes?${clusters:queryparam}",
+   "keepTime": true,
+   "includeVars": false,
+   "targetBlank": false,
+   "tooltip": ""
+  },
+  {
+   "title": "Resources",
+   "type": "link",
+   "icon": "dashboard",
+   "url": "/d/admin-resources?${clusters:queryparam}",
+   "keepTime": true,
+   "includeVars": false,
+   "targetBlank": false,
+   "tooltip": ""
+  },
+  {
+   "title": "Network",
+   "type": "link",
+   "icon": "dashboard",
+   "url": "/d/admin-network?${clusters:queryparam}",
+   "keepTime": true,
+   "includeVars": false,
+   "targetBlank": false,
+   "tooltip": ""
+  },
+  {
+   "title": "Requests",
+   "type": "link",
+   "icon": "dashboard",
+   "url": "/d/admin-requests?var-clusters=${clusters}",
+   "keepTime": true,
+   "includeVars": false,
+   "targetBlank": false,
+   "tooltip": ""
+  },
+  {
+   "title": "Control Plane",
+   "type": "link",
+   "icon": "dashboard",
+   "url": "/d/admin-control-plane",
+   "keepTime": true,
+   "includeVars": false,
+   "targetBlank": false,
+   "tooltip": ""
+  },
+  {
+   "title": "Workloads",
+   "type": "link",
+   "icon": "dashboard",
+   "url": "/d/team-workloads",
+   "keepTime": true,
+   "includeVars": false,
+   "targetBlank": false,
+   "tooltip": ""
+  }
+ ],
+ "annotations": {
+  "list": []
+ },
+ "templating": {
+  "list": [
+   {
+    "name": "ds_metrics",
+    "type": "datasource",
+    "query": "prometheus",
+    "hide": 2,
+    "current": {}
+   },
+   {
+    "name": "ds_logs",
+    "type": "datasource",
+    "query": "loki",
+    "hide": 2,
+    "current": {}
+   },
+   {
+    "name": "clusters",
+    "label": "Cluster",
+    "type": "query",
+    "datasource": {
+     "type": "prometheus",
+     "uid": "${ds_metrics}"
+    },
+    "query": {
+     "query": "query_result(count by (cluster) (last_over_time(kube_node_info[24h])))",
+     "refId": "V"
+    },
+    "definition": "query_result(count by (cluster) (last_over_time(kube_node_info[24h])))",
+    "refresh": 2,
+    "regex": "/cluster=\"([^\"]+)\"/",
+    "multi": true,
+    "includeAll": true,
+    "sort": 1,
+    "hide": 0,
+    "current": {
+     "text": [
+      "All"
+     ],
+     "value": [
+      "$__all"
+     ]
+    },
+    "allValue": ".+"
+   },
+   {
+    "name": "ns",
+    "label": "Namespace",
+    "type": "query",
+    "datasource": {
+     "type": "prometheus",
+     "uid": "${ds_metrics}"
+    },
+    "query": {
+     "query": "label_values(kube_persistentvolumeclaim_info{cluster=~\"$clusters\"}, namespace)",
+     "refId": "V"
+    },
+    "definition": "label_values(kube_persistentvolumeclaim_info{cluster=~\"$clusters\"}, namespace)",
+    "refresh": 2,
+    "regex": "",
+    "multi": true,
+    "includeAll": true,
+    "sort": 1,
+    "hide": 0,
+    "current": {
+     "text": [
+      "All"
+     ],
+     "value": [
+      "$__all"
+     ]
+    },
+    "allValue": ".*"
+   }
+  ]
+ },
+ "panels": [
+  {
+   "id": 1,
+   "type": "stat",
+   "title": "Summary",
+   "description": "Total size = requested by the claims. Full in 3 days = at the average growth of the last 24 hours. Not bound = the claim has no volume yet. Unused = bound, but no pod mounts it. Left behind = the claim was deleted but the volume was kept. The last two still take up space. Storage here is local-path: a volume is a folder on the node's disk and can use all of it, so utilization is that of the whole disk.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${ds_metrics}"
+   },
+   "gridPos": {
+    "h": 4,
+    "w": 24,
+    "x": 0,
+    "y": 0
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "(count(max by (cluster, namespace, persistentvolumeclaim, phase) (kube_persistentvolumeclaim_status_phase{cluster=~\"$clusters\",namespace=~\"$ns\"} == 1)) or 0 * count(kube_node_info{cluster=~\"$clusters\"})) or vector(NaN)",
+     "instant": true,
+     "range": false,
+     "format": "time_series",
+     "legendFormat": "PVCs"
+    },
+    {
+     "refId": "B",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "(sum(max by (cluster, namespace, persistentvolumeclaim) (kube_persistentvolumeclaim_resource_requests_storage_bytes{cluster=~\"$clusters\",namespace=~\"$ns\"})) or 0 * count(kube_node_info{cluster=~\"$clusters\"})) or vector(NaN)",
+     "instant": true,
+     "range": false,
+     "format": "time_series",
+     "legendFormat": "Total size"
+    },
+    {
+     "refId": "D",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "(count((max by (cluster, namespace, persistentvolumeclaim) (kubelet_volume_stats_used_bytes{cluster=~\"$clusters\",namespace=~\"$ns\"}) / max by (cluster, namespace, persistentvolumeclaim) (kubelet_volume_stats_capacity_bytes{cluster=~\"$clusters\",namespace=~\"$ns\"})) > 0.85) or 0 * count(kube_node_info{cluster=~\"$clusters\"})) or vector(NaN)",
+     "instant": true,
+     "range": false,
+     "format": "time_series",
+     "legendFormat": "Over 85%"
+    },
+    {
+     "refId": "E",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "(count(((max by (cluster, namespace, persistentvolumeclaim) (kubelet_volume_stats_capacity_bytes{cluster=~\"$clusters\",namespace=~\"$ns\"}) - max by (cluster, namespace, persistentvolumeclaim) (kubelet_volume_stats_used_bytes{cluster=~\"$clusters\",namespace=~\"$ns\"})) / (max by (cluster, namespace, persistentvolumeclaim) (deriv(kubelet_volume_stats_used_bytes{cluster=~\"$clusters\",namespace=~\"$ns\"}[24h])) > 0)) < 3 * 86400) or 0 * count(kube_node_info{cluster=~\"$clusters\"})) or vector(NaN)",
+     "instant": true,
+     "range": false,
+     "format": "time_series",
+     "legendFormat": "Full in 3 days"
+    },
+    {
+     "refId": "F",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "(count(max by (cluster, namespace, persistentvolumeclaim) (kube_persistentvolumeclaim_status_phase{cluster=~\"$clusters\",namespace=~\"$ns\",phase!=\"Bound\"}) == 1) or 0 * count(kube_node_info{cluster=~\"$clusters\"})) or vector(NaN)",
+     "instant": true,
+     "range": false,
+     "format": "time_series",
+     "legendFormat": "Not bound"
+    },
+    {
+     "refId": "G",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "(count(max by (cluster, namespace, persistentvolumeclaim) (kube_persistentvolumeclaim_status_phase{cluster=~\"$clusters\",namespace=~\"$ns\",phase=\"Bound\"}) == 1 unless on (cluster, namespace, persistentvolumeclaim) count by (cluster, namespace, persistentvolumeclaim) (max by (cluster, namespace, persistentvolumeclaim, pod) (kube_pod_spec_volumes_persistentvolumeclaims_info{cluster=~\"$clusters\",namespace=~\"$ns\"}))) or 0 * count(kube_node_info{cluster=~\"$clusters\"})) or vector(NaN)",
+     "instant": true,
+     "range": false,
+     "format": "time_series",
+     "legendFormat": "Unused"
+    },
+    {
+     "refId": "H",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "(count(max by (cluster, persistentvolume, phase) (kube_persistentvolume_status_phase{cluster=~\"$clusters\",phase=~\"Released|Failed\"} == 1)) or 0 * count(kube_node_info{cluster=~\"$clusters\"})) or vector(NaN)",
+     "instant": true,
+     "range": false,
+     "format": "time_series",
+     "legendFormat": "Left behind"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "mappings": [
+      {
+       "type": "special",
+       "options": {
+        "match": "null+nan",
+        "result": {
+         "text": "No data",
+         "color": "#5a6069",
+         "index": 0
+        }
+       }
+      }
+     ],
+     "unit": "none",
+     "decimals": 0,
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       }
+      ]
+     },
+     "color": {
+      "mode": "thresholds"
+     },
+     "noValue": "No data"
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "PVCs"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "blue"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Total size"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "blue"
+        }
+       },
+       {
+        "id": "unit",
+        "value": "bytes"
+       },
+       {
+        "id": "decimals",
+        "value": 1
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Utilized"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "blue"
+        }
+       },
+       {
+        "id": "unit",
+        "value": "bytes"
+       },
+       {
+        "id": "decimals",
+        "value": 1
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Over 85%"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "thresholds"
+        }
+       },
+       {
+        "id": "thresholds",
+        "value": {
+         "mode": "absolute",
+         "steps": [
+          {
+           "color": "green",
+           "value": null
+          },
+          {
+           "color": "orange",
+           "value": 1
+          }
+         ]
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Full in 3 days"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "thresholds"
+        }
+       },
+       {
+        "id": "thresholds",
+        "value": {
+         "mode": "absolute",
+         "steps": [
+          {
+           "color": "green",
+           "value": null
+          },
+          {
+           "color": "red",
+           "value": 1
+          }
+         ]
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Not bound"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "thresholds"
+        }
+       },
+       {
+        "id": "thresholds",
+        "value": {
+         "mode": "absolute",
+         "steps": [
+          {
+           "color": "green",
+           "value": null
+          },
+          {
+           "color": "orange",
+           "value": 1
+          }
+         ]
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Unused"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "thresholds"
+        }
+       },
+       {
+        "id": "thresholds",
+        "value": {
+         "mode": "absolute",
+         "steps": [
+          {
+           "color": "green",
+           "value": null
+          },
+          {
+           "color": "blue",
+           "value": 1
+          }
+         ]
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Left behind"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "thresholds"
+        }
+       },
+       {
+        "id": "thresholds",
+        "value": {
+         "mode": "absolute",
+         "steps": [
+          {
+           "color": "green",
+           "value": null
+          },
+          {
+           "color": "blue",
+           "value": 1
+          }
+         ]
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "colorMode": "background",
+    "graphMode": "none",
+    "justifyMode": "center",
+    "orientation": "vertical",
+    "textMode": "value_and_name",
+    "wideLayout": false,
+    "text": {
+     "titleSize": 12
+    }
+   }
+  },
+  {
+   "id": 2,
+   "type": "table",
+   "title": "Persistent volume claims",
+   "description": "Storage here is local-path: a volume is a folder on the node's disk. It can use the whole disk, whatever size it requested, so the node disk columns show that whole disk and are the same for all volumes on one node. Growth = average per day over the last 24 hours. Full in = free space / growth: empty = not growing, or more than 90 days left.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${ds_metrics}"
+   },
+   "gridPos": {
+    "h": 11,
+    "w": 24,
+    "x": 0,
+    "y": 4
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "(max by (cluster, namespace, persistentvolumeclaim) (kubelet_volume_stats_used_bytes{cluster=~\"$clusters\",namespace=~\"$ns\"}) / max by (cluster, namespace, persistentvolumeclaim) (kubelet_volume_stats_capacity_bytes{cluster=~\"$clusters\",namespace=~\"$ns\"}))",
+     "instant": true,
+     "range": false,
+     "format": "table"
+    },
+    {
+     "refId": "C",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "max by (cluster, namespace, persistentvolumeclaim) (kube_persistentvolumeclaim_resource_requests_storage_bytes{cluster=~\"$clusters\",namespace=~\"$ns\"})",
+     "instant": true,
+     "range": false,
+     "format": "table"
+    },
+    {
+     "refId": "D",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "((max by (cluster, namespace, persistentvolumeclaim) (kubelet_volume_stats_capacity_bytes{cluster=~\"$clusters\",namespace=~\"$ns\"}) - max by (cluster, namespace, persistentvolumeclaim) (kubelet_volume_stats_used_bytes{cluster=~\"$clusters\",namespace=~\"$ns\"})) / (max by (cluster, namespace, persistentvolumeclaim) (deriv(kubelet_volume_stats_used_bytes{cluster=~\"$clusters\",namespace=~\"$ns\"}[24h])) > 0)) < 90 * 86400",
+     "instant": true,
+     "range": false,
+     "format": "table"
+    },
+    {
+     "refId": "E",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "max by (cluster, namespace, persistentvolumeclaim) (kubelet_volume_stats_inodes_used{cluster=~\"$clusters\",namespace=~\"$ns\"}) / (max by (cluster, namespace, persistentvolumeclaim) (kubelet_volume_stats_inodes{cluster=~\"$clusters\",namespace=~\"$ns\"}) > 0)",
+     "instant": true,
+     "range": false,
+     "format": "table"
+    },
+    {
+     "refId": "F",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "max by (cluster, namespace, persistentvolumeclaim, storageclass) (kube_persistentvolumeclaim_info{cluster=~\"$clusters\",namespace=~\"$ns\"})",
+     "instant": true,
+     "range": false,
+     "format": "table"
+    },
+    {
+     "refId": "G",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "max by (cluster, namespace, persistentvolumeclaim, phase) (kube_persistentvolumeclaim_status_phase{cluster=~\"$clusters\",namespace=~\"$ns\"} == 1)",
+     "instant": true,
+     "range": false,
+     "format": "table"
+    },
+    {
+     "refId": "H",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "count by (cluster, namespace, persistentvolumeclaim) (max by (cluster, namespace, persistentvolumeclaim, pod) (kube_pod_spec_volumes_persistentvolumeclaims_info{cluster=~\"$clusters\",namespace=~\"$ns\"})) or 0 * max by (cluster, namespace, persistentvolumeclaim) (kube_persistentvolumeclaim_resource_requests_storage_bytes{cluster=~\"$clusters\",namespace=~\"$ns\"})",
+     "instant": true,
+     "range": false,
+     "format": "table"
+    },
+    {
+     "refId": "J",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "86400 * max by (cluster, namespace, persistentvolumeclaim) (deriv(kubelet_volume_stats_used_bytes{cluster=~\"$clusters\",namespace=~\"$ns\"}[24h]))",
+     "instant": true,
+     "range": false,
+     "format": "table"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "align": "left",
+      "filterable": false,
+      "minWidth": 62,
+      "wrapHeaderText": true,
+      "cellOptions": {
+       "type": "auto",
+       "wrapText": true
+      }
+     },
+     "noValue": "-"
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byRegexp",
+       "options": "/.*/"
+      },
+      "properties": [
+       {
+        "id": "filterable",
+        "value": false
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Namespace"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 150
+       },
+       {
+        "id": "links",
+        "value": [
+         {
+          "title": "Open ${__value.raw} in Workloads",
+          "url": "/d/team-workloads?var-cluster=${__data.fields.Cluster}&var-namespace=${__value.raw}&${__url_time_range}"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Cluster"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 150
+       },
+       {
+        "id": "links",
+        "value": [
+         {
+          "title": "Open cluster ${__value.raw}",
+          "url": "/d/admin-cluster?var-cluster=${__value.raw}&${__url_time_range}"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Phase"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 90
+       },
+       {
+        "id": "custom.cellOptions",
+        "value": {
+         "type": "color-text"
+        }
+       },
+       {
+        "id": "mappings",
+        "value": [
+         {
+          "type": "value",
+          "options": {
+           "Bound": {
+            "color": "green",
+            "index": 0
+           },
+           "Pending": {
+            "color": "orange",
+            "index": 1
+           },
+           "Lost": {
+            "color": "red",
+            "index": 2
+           }
+          }
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "StorageClass"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 115
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Node disk utilization"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "percentunit"
+       },
+       {
+        "id": "decimals",
+        "value": 0
+       },
+       {
+        "id": "min",
+        "value": 0
+       },
+       {
+        "id": "max",
+        "value": 1
+       },
+       {
+        "id": "thresholds",
+        "value": {
+         "mode": "absolute",
+         "steps": [
+          {
+           "color": "green",
+           "value": null
+          },
+          {
+           "color": "orange",
+           "value": 0.75
+          },
+          {
+           "color": "red",
+           "value": 0.85
+          }
+         ]
+        }
+       },
+       {
+        "id": "color",
+        "value": {
+         "mode": "thresholds"
+        }
+       },
+       {
+        "id": "custom.cellOptions",
+        "value": {
+         "type": "gauge",
+         "mode": "basic",
+         "valueDisplayMode": "text"
+        }
+       },
+       {
+        "id": "custom.width",
+        "value": 140
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Requested size"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "bytes"
+       },
+       {
+        "id": "decimals",
+        "value": 0
+       },
+       {
+        "id": "custom.width",
+        "value": 90
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Node disk growth / day"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "bytes"
+       },
+       {
+        "id": "decimals",
+        "value": 1
+       },
+       {
+        "id": "custom.width",
+        "value": 105
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Node disk full in"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "s"
+       },
+       {
+        "id": "decimals",
+        "value": 0
+       },
+       {
+        "id": "custom.width",
+        "value": 110
+       },
+       {
+        "id": "thresholds",
+        "value": {
+         "mode": "absolute",
+         "steps": [
+          {
+           "color": "transparent",
+           "value": null
+          },
+          {
+           "color": "red",
+           "value": 0
+          },
+          {
+           "color": "orange",
+           "value": 259200
+          },
+          {
+           "color": "transparent",
+           "value": 1209600
+          }
+         ]
+        }
+       },
+       {
+        "id": "color",
+        "value": {
+         "mode": "thresholds"
+        }
+       },
+       {
+        "id": "custom.cellOptions",
+        "value": {
+         "type": "color-background",
+         "mode": "basic"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Node inode utilization"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "percentunit"
+       },
+       {
+        "id": "decimals",
+        "value": 0
+       },
+       {
+        "id": "min",
+        "value": 0
+       },
+       {
+        "id": "max",
+        "value": 1
+       },
+       {
+        "id": "thresholds",
+        "value": {
+         "mode": "absolute",
+         "steps": [
+          {
+           "color": "green",
+           "value": null
+          },
+          {
+           "color": "orange",
+           "value": 0.75
+          },
+          {
+           "color": "red",
+           "value": 0.85
+          }
+         ]
+        }
+       },
+       {
+        "id": "color",
+        "value": {
+         "mode": "thresholds"
+        }
+       },
+       {
+        "id": "custom.cellOptions",
+        "value": {
+         "type": "gauge",
+         "mode": "basic",
+         "valueDisplayMode": "text"
+        }
+       },
+       {
+        "id": "custom.width",
+        "value": 120
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Pods"
+      },
+      "properties": [
+       {
+        "id": "decimals",
+        "value": 0
+       },
+       {
+        "id": "custom.width",
+        "value": 65
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "showHeader": true,
+    "cellHeight": "sm",
+    "footer": {
+     "show": false
+    }
+   },
+   "transformations": [
+    {
+     "id": "merge",
+     "options": {}
+    },
+    {
+     "id": "sortBy",
+     "options": {
+      "sort": [
+       {
+        "field": "Value #A",
+        "desc": true
+       }
+      ]
+     }
+    },
+    {
+     "id": "organize",
+     "options": {
+      "excludeByName": {
+       "Time": true,
+       "Value #F": true,
+       "Value #G": true
+      },
+      "indexByName": {
+       "persistentvolumeclaim": 0,
+       "namespace": 1,
+       "cluster": 2,
+       "phase": 3,
+       "storageclass": 4,
+       "Value #A": 5,
+       "Value #C": 7,
+       "Value #J": 8,
+       "Value #D": 9,
+       "Value #E": 10,
+       "Value #H": 11
+      },
+      "renameByName": {
+       "persistentvolumeclaim": "PVC",
+       "namespace": "Namespace",
+       "cluster": "Cluster",
+       "phase": "Phase",
+       "storageclass": "StorageClass",
+       "Value #A": "Node disk utilization",
+       "Value #C": "Requested size",
+       "Value #J": "Node disk growth / day",
+       "Value #D": "Node disk full in",
+       "Value #E": "Node inode utilization",
+       "Value #H": "Pods"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": 3,
+   "type": "table",
+   "title": "Unused PVCs (not mounted by any pod)",
+   "description": "Claims with a disk but without a pod. Normal for an app that is scaled to 0. If nobody needs the data, deleting the claim frees the space.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${ds_metrics}"
+   },
+   "gridPos": {
+    "h": 7,
+    "w": 12,
+    "x": 0,
+    "y": 15
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "max by (cluster, namespace, persistentvolumeclaim) (kube_persistentvolumeclaim_status_phase{cluster=~\"$clusters\",namespace=~\"$ns\",phase=\"Bound\"}) == 1 unless on (cluster, namespace, persistentvolumeclaim) count by (cluster, namespace, persistentvolumeclaim) (max by (cluster, namespace, persistentvolumeclaim, pod) (kube_pod_spec_volumes_persistentvolumeclaims_info{cluster=~\"$clusters\",namespace=~\"$ns\"}))",
+     "instant": true,
+     "range": false,
+     "format": "table"
+    },
+    {
+     "refId": "B",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "max by (cluster, namespace, persistentvolumeclaim) (kube_persistentvolumeclaim_resource_requests_storage_bytes{cluster=~\"$clusters\",namespace=~\"$ns\"}) and on (cluster, namespace, persistentvolumeclaim) (max by (cluster, namespace, persistentvolumeclaim) (kube_persistentvolumeclaim_status_phase{cluster=~\"$clusters\",namespace=~\"$ns\",phase=\"Bound\"}) == 1 unless on (cluster, namespace, persistentvolumeclaim) count by (cluster, namespace, persistentvolumeclaim) (max by (cluster, namespace, persistentvolumeclaim, pod) (kube_pod_spec_volumes_persistentvolumeclaims_info{cluster=~\"$clusters\",namespace=~\"$ns\"})))",
+     "instant": true,
+     "range": false,
+     "format": "table"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "align": "left",
+      "filterable": false,
+      "minWidth": 62,
+      "wrapHeaderText": true,
+      "cellOptions": {
+       "type": "auto",
+       "wrapText": true
+      }
+     },
+     "noValue": "None"
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byRegexp",
+       "options": "/.*/"
+      },
+      "properties": [
+       {
+        "id": "filterable",
+        "value": false
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Namespace"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 150
+       },
+       {
+        "id": "links",
+        "value": [
+         {
+          "title": "Open ${__value.raw} in Workloads",
+          "url": "/d/team-workloads?var-cluster=${__data.fields.Cluster}&var-namespace=${__value.raw}&${__url_time_range}"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Cluster"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 150
+       },
+       {
+        "id": "links",
+        "value": [
+         {
+          "title": "Open cluster ${__value.raw}",
+          "url": "/d/admin-cluster?var-cluster=${__value.raw}&${__url_time_range}"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Total size"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "bytes"
+       },
+       {
+        "id": "decimals",
+        "value": 0
+       },
+       {
+        "id": "custom.width",
+        "value": 90
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "showHeader": true,
+    "cellHeight": "sm",
+    "footer": {
+     "show": false
+    }
+   },
+   "transformations": [
+    {
+     "id": "merge",
+     "options": {}
+    },
+    {
+     "id": "sortBy",
+     "options": {
+      "sort": [
+       {
+        "field": "Value #B",
+        "desc": true
+       }
+      ]
+     }
+    },
+    {
+     "id": "organize",
+     "options": {
+      "excludeByName": {
+       "Time": true,
+       "Value #A": true
+      },
+      "indexByName": {
+       "persistentvolumeclaim": 0,
+       "namespace": 1,
+       "cluster": 2,
+       "Value #B": 3
+      },
+      "renameByName": {
+       "persistentvolumeclaim": "PVC",
+       "namespace": "Namespace",
+       "cluster": "Cluster",
+       "Value #B": "Total size"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": 4,
+   "type": "table",
+   "title": "Left-behind PVs (Released or Failed)",
+   "description": "The claim is gone but the volume was kept (reclaimPolicy Retain), so it still takes up space. Check the data before you delete it: deleting the PV object alone does not delete the files on the node.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${ds_metrics}"
+   },
+   "gridPos": {
+    "h": 7,
+    "w": 12,
+    "x": 12,
+    "y": 15
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "max by (cluster, persistentvolume, phase) (kube_persistentvolume_status_phase{cluster=~\"$clusters\",phase=~\"Released|Failed\"} == 1)",
+     "instant": true,
+     "range": false,
+     "format": "table"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "align": "left",
+      "filterable": false,
+      "minWidth": 62,
+      "wrapHeaderText": true,
+      "cellOptions": {
+       "type": "auto",
+       "wrapText": true
+      }
+     },
+     "noValue": "None"
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byRegexp",
+       "options": "/.*/"
+      },
+      "properties": [
+       {
+        "id": "filterable",
+        "value": false
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "PV"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 400
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Cluster"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 190
+       },
+       {
+        "id": "links",
+        "value": [
+         {
+          "title": "Open cluster ${__value.raw}",
+          "url": "/d/admin-cluster?var-cluster=${__value.raw}&${__url_time_range}"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "showHeader": true,
+    "cellHeight": "sm",
+    "footer": {
+     "show": false
+    }
+   },
+   "transformations": [
+    {
+     "id": "merge",
+     "options": {}
+    },
+    {
+     "id": "sortBy",
+     "options": {
+      "sort": [
+       {
+        "field": "cluster",
+        "desc": false
+       }
+      ]
+     }
+    },
+    {
+     "id": "organize",
+     "options": {
+      "excludeByName": {
+       "Time": true,
+       "Value #A": true,
+       "Value": true
+      },
+      "indexByName": {
+       "persistentvolume": 0,
+       "phase": 1,
+       "cluster": 2
+      },
+      "renameByName": {
+       "persistentvolume": "PV",
+       "phase": "Phase",
+       "cluster": "Cluster"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": 5,
+   "type": "logs",
+   "title": "Volume warning events",
+   "description": "A disk that cannot be created, attached, mounted or made bigger.",
+   "datasource": {
+    "type": "loki",
+    "uid": "${ds_logs}"
+   },
+   "gridPos": {
+    "h": 7,
+    "w": 24,
+    "x": 0,
+    "y": 22
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "loki",
+      "uid": "${ds_logs}"
+     },
+     "expr": "{cluster=~\"$clusters\",job=\"integrations/kubernetes/eventhandler\",level=\"Warning\",namespace=~\"$ns\",reason=~\"FailedMount|FailedAttachVolume|FailedMapVolume|FailedBinding|ProvisioningFailed|VolumeResizeFailed|FileSystemResizeFailed|VolumeFailedDelete\"} | logfmt msg | line_format `{{.cluster}} | {{.reason}} | {{.namespace}} | {{.name}} | {{.msg}}`",
+     "maxLines": 200
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "noValue": "No events"
+    },
+    "overrides": []
+   },
+   "options": {
+    "showTime": true,
+    "wrapLogMessage": true,
+    "sortOrder": "Descending",
+    "enableLogDetails": true,
+    "dedupStrategy": "none",
+    "showLabels": false,
+    "showCommonLabels": false,
+    "prettifyLogMessage": false
+   }
+  }
+ ]
+}

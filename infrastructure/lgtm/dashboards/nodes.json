@@ -1,0 +1,2969 @@
+{
+ "uid": "admin-nodes",
+ "title": "Nodes",
+ "description": "The nodes themselves: health, versions, age, and what blocks maintenance.",
+ "tags": [
+  "admin"
+ ],
+ "editable": false,
+ "timezone": "browser",
+ "schemaVersion": 39,
+ "time": {
+  "from": "now-3h",
+  "to": "now"
+ },
+ "refresh": "1m",
+ "graphTooltip": 1,
+ "links": [
+  {
+   "title": "All Clusters",
+   "type": "link",
+   "icon": "dashboard",
+   "url": "/d/admin-fleet",
+   "keepTime": true,
+   "includeVars": false,
+   "targetBlank": false,
+   "tooltip": ""
+  },
+  {
+   "title": "Cluster Details",
+   "type": "link",
+   "icon": "dashboard",
+   "url": "/d/admin-cluster",
+   "keepTime": true,
+   "includeVars": false,
+   "targetBlank": false,
+   "tooltip": ""
+  },
+  {
+   "title": "Resources",
+   "type": "link",
+   "icon": "dashboard",
+   "url": "/d/admin-resources?${clusters:queryparam}",
+   "keepTime": true,
+   "includeVars": false,
+   "targetBlank": false,
+   "tooltip": ""
+  },
+  {
+   "title": "Volumes",
+   "type": "link",
+   "icon": "dashboard",
+   "url": "/d/admin-volumes?${clusters:queryparam}",
+   "keepTime": true,
+   "includeVars": false,
+   "targetBlank": false,
+   "tooltip": ""
+  },
+  {
+   "title": "Network",
+   "type": "link",
+   "icon": "dashboard",
+   "url": "/d/admin-network?${clusters:queryparam}",
+   "keepTime": true,
+   "includeVars": false,
+   "targetBlank": false,
+   "tooltip": ""
+  },
+  {
+   "title": "Requests",
+   "type": "link",
+   "icon": "dashboard",
+   "url": "/d/admin-requests?var-clusters=${clusters}",
+   "keepTime": true,
+   "includeVars": false,
+   "targetBlank": false,
+   "tooltip": ""
+  },
+  {
+   "title": "Control Plane",
+   "type": "link",
+   "icon": "dashboard",
+   "url": "/d/admin-control-plane",
+   "keepTime": true,
+   "includeVars": false,
+   "targetBlank": false,
+   "tooltip": ""
+  },
+  {
+   "title": "Workloads",
+   "type": "link",
+   "icon": "dashboard",
+   "url": "/d/team-workloads",
+   "keepTime": true,
+   "includeVars": false,
+   "targetBlank": false,
+   "tooltip": ""
+  },
+  {
+   "title": "All nodes",
+   "type": "link",
+   "icon": "sync",
+   "url": "/d/admin-nodes?${clusters:queryparam}&var-node=$__all",
+   "keepTime": true,
+   "includeVars": false,
+   "targetBlank": false,
+   "tooltip": "Show all nodes again"
+  }
+ ],
+ "annotations": {
+  "list": []
+ },
+ "templating": {
+  "list": [
+   {
+    "name": "ds_metrics",
+    "type": "datasource",
+    "query": "prometheus",
+    "hide": 2,
+    "current": {}
+   },
+   {
+    "name": "ds_logs",
+    "type": "datasource",
+    "query": "loki",
+    "hide": 2,
+    "current": {}
+   },
+   {
+    "name": "clusters",
+    "label": "Cluster",
+    "type": "query",
+    "datasource": {
+     "type": "prometheus",
+     "uid": "${ds_metrics}"
+    },
+    "query": {
+     "query": "query_result(count by (cluster) (last_over_time(kube_node_info[24h])))",
+     "refId": "V"
+    },
+    "definition": "query_result(count by (cluster) (last_over_time(kube_node_info[24h])))",
+    "refresh": 2,
+    "regex": "/cluster=\"([^\"]+)\"/",
+    "multi": true,
+    "includeAll": true,
+    "sort": 1,
+    "hide": 0,
+    "current": {
+     "text": [
+      "All"
+     ],
+     "value": [
+      "$__all"
+     ]
+    },
+    "allValue": ".+"
+   },
+   {
+    "name": "node",
+    "label": "Node",
+    "type": "query",
+    "datasource": {
+     "type": "prometheus",
+     "uid": "${ds_metrics}"
+    },
+    "query": {
+     "query": "label_values(kube_node_info{cluster=~\"$clusters\"}, node)",
+     "refId": "V"
+    },
+    "definition": "label_values(kube_node_info{cluster=~\"$clusters\"}, node)",
+    "refresh": 2,
+    "regex": "",
+    "multi": true,
+    "includeAll": true,
+    "sort": 1,
+    "hide": 0,
+    "current": {
+     "text": [
+      "All"
+     ],
+     "value": [
+      "$__all"
+     ]
+    },
+    "allValue": ".*"
+   }
+  ]
+ },
+ "panels": [
+  {
+   "id": 1,
+   "type": "stat",
+   "title": "Summary",
+   "description": "Outdated = the kubelet version or OS image differs from the newest node of the same cluster. Over 90 days = time to replace the node for security patches. OOM kills = by the Linux kernel, in the last 24 hours. Drain blockers = PodDisruptionBudgets that allow no eviction now, so a node drain or upgrade hangs on them.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${ds_metrics}"
+   },
+   "gridPos": {
+    "h": 4,
+    "w": 24,
+    "x": 0,
+    "y": 0
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "(count(max by (cluster, node) (kube_node_info{cluster=~\"$clusters\",node=~\"$node\"}))) or vector(NaN)",
+     "instant": true,
+     "range": false,
+     "format": "time_series",
+     "legendFormat": "Nodes"
+    },
+    {
+     "refId": "B",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "(sum(max by (cluster, node) (kube_node_status_condition{cluster=~\"$clusters\",node=~\"$node\",condition=\"Ready\",status=\"true\"}) == bool 0)) or vector(NaN)",
+     "instant": true,
+     "range": false,
+     "format": "time_series",
+     "legendFormat": "NotReady"
+    },
+    {
+     "refId": "C",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "(count(max by (cluster, node, condition) (kube_node_status_condition{cluster=~\"$clusters\",node=~\"$node\",condition=~\"MemoryPressure|DiskPressure|PIDPressure\",status=\"true\"}) == 1) or 0 * count(kube_node_info{cluster=~\"$clusters\"})) or vector(NaN)",
+     "instant": true,
+     "range": false,
+     "format": "time_series",
+     "legendFormat": "Under pressure"
+    },
+    {
+     "refId": "D",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "(count(max by (cluster, node) (kube_node_spec_unschedulable{cluster=~\"$clusters\",node=~\"$node\"}) == 1) or 0 * count(kube_node_info{cluster=~\"$clusters\"})) or vector(NaN)",
+     "instant": true,
+     "range": false,
+     "format": "time_series",
+     "legendFormat": "Cordoned"
+    },
+    {
+     "refId": "E",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "(count((max by (cluster, node) (max by (cluster, node, kubelet_version, os_image) (label_replace(kube_node_info{cluster=~\"$clusters\"}, \"kubelet_version\", \"$1\", \"kubelet_version\", \"v?([0-9.]+).*\")) unless on (cluster, kubelet_version) (max by (cluster, node, kubelet_version, os_image) (label_replace(kube_node_info{cluster=~\"$clusters\"}, \"kubelet_version\", \"$1\", \"kubelet_version\", \"v?([0-9.]+).*\")) and on (cluster, node) topk by (cluster) (1, max by (cluster, node) (kube_node_created{cluster=~\"$clusters\"})))) and on (cluster, node) max by (cluster, node) (kube_node_info{cluster=~\"$clusters\",node=~\"$node\"})) or (max by (cluster, node) (max by (cluster, node, os_image, family) (label_replace(max by (cluster, node, kubelet_version, os_image) (label_replace(kube_node_info{cluster=~\"$clusters\"}, \"kubelet_version\", \"$1\", \"kubelet_version\", \"v?([0-9.]+).*\")), \"family\", \"$1\", \"os_image\", \"([^0-9]+).*\")) unless on (cluster, family, os_image) (max by (cluster, node, os_image, family) (label_replace(max by (cluster, node, kubelet_version, os_image) (label_replace(kube_node_info{cluster=~\"$clusters\"}, \"kubelet_version\", \"$1\", \"kubelet_version\", \"v?([0-9.]+).*\")), \"family\", \"$1\", \"os_image\", \"([^0-9]+).*\")) and on (cluster, node) topk by (cluster, family) (1, max by (cluster, node) (kube_node_created{cluster=~\"$clusters\"}) * on (cluster, node) group_left (family) max by (cluster, node, family) (max by (cluster, node, os_image, family) (label_replace(max by (cluster, node, kubelet_version, os_image) (label_replace(kube_node_info{cluster=~\"$clusters\"}, \"kubelet_version\", \"$1\", \"kubelet_version\", \"v?([0-9.]+).*\")), \"family\", \"$1\", \"os_image\", \"([^0-9]+).*\")))))) and on (cluster, node) max by (cluster, node) (kube_node_info{cluster=~\"$clusters\",node=~\"$node\"}))) or 0 * count(kube_node_info{cluster=~\"$clusters\"})) or vector(NaN)",
+     "instant": true,
+     "range": false,
+     "format": "time_series",
+     "legendFormat": "Outdated"
+    },
+    {
+     "refId": "F",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "(count((time() - max by (cluster, node) (kube_node_created{cluster=~\"$clusters\",node=~\"$node\"})) > 90 * 86400) or 0 * count(kube_node_info{cluster=~\"$clusters\"})) or vector(NaN)",
+     "instant": true,
+     "range": false,
+     "format": "time_series",
+     "legendFormat": "Over 90 days"
+    },
+    {
+     "refId": "G",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "(sum(max by (cluster, node) (label_replace(increase((node_vmstat_oom_kill{cluster=~\"$clusters\",instance=~\"$node\"} + 0)[24h:5m]), \"node\", \"$1\", \"instance\", \"(.+)\")))) or vector(NaN)",
+     "instant": true,
+     "range": false,
+     "format": "time_series",
+     "legendFormat": "OOM kills (24h)"
+    },
+    {
+     "refId": "H",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "(count(((max by (cluster, namespace, poddisruptionbudget) (kube_poddisruptionbudget_status_current_healthy{cluster=~\"$clusters\"}) - max by (cluster, namespace, poddisruptionbudget) (kube_poddisruptionbudget_status_desired_healthy{cluster=~\"$clusters\"})) <= 0 and max by (cluster, namespace, poddisruptionbudget) (kube_poddisruptionbudget_status_desired_healthy{cluster=~\"$clusters\"}) > 0)) or 0 * count(kube_node_info{cluster=~\"$clusters\"})) or vector(NaN)",
+     "instant": true,
+     "range": false,
+     "format": "time_series",
+     "legendFormat": "Drain blockers"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "mappings": [
+      {
+       "type": "special",
+       "options": {
+        "match": "null+nan",
+        "result": {
+         "text": "No data",
+         "color": "#5a6069",
+         "index": 0
+        }
+       }
+      }
+     ],
+     "unit": "none",
+     "decimals": 0,
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       }
+      ]
+     },
+     "color": {
+      "mode": "thresholds"
+     },
+     "noValue": "No data"
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Nodes"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "blue"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "NotReady"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "thresholds"
+        }
+       },
+       {
+        "id": "thresholds",
+        "value": {
+         "mode": "absolute",
+         "steps": [
+          {
+           "color": "green",
+           "value": null
+          },
+          {
+           "color": "red",
+           "value": 1
+          }
+         ]
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Under pressure"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "thresholds"
+        }
+       },
+       {
+        "id": "thresholds",
+        "value": {
+         "mode": "absolute",
+         "steps": [
+          {
+           "color": "green",
+           "value": null
+          },
+          {
+           "color": "red",
+           "value": 1
+          }
+         ]
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Cordoned"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "thresholds"
+        }
+       },
+       {
+        "id": "thresholds",
+        "value": {
+         "mode": "absolute",
+         "steps": [
+          {
+           "color": "green",
+           "value": null
+          },
+          {
+           "color": "orange",
+           "value": 1
+          }
+         ]
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Outdated"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "thresholds"
+        }
+       },
+       {
+        "id": "thresholds",
+        "value": {
+         "mode": "absolute",
+         "steps": [
+          {
+           "color": "green",
+           "value": null
+          },
+          {
+           "color": "orange",
+           "value": 1
+          }
+         ]
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Over 90 days"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "thresholds"
+        }
+       },
+       {
+        "id": "thresholds",
+        "value": {
+         "mode": "absolute",
+         "steps": [
+          {
+           "color": "green",
+           "value": null
+          },
+          {
+           "color": "orange",
+           "value": 1
+          }
+         ]
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "OOM kills (24h)"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "thresholds"
+        }
+       },
+       {
+        "id": "thresholds",
+        "value": {
+         "mode": "absolute",
+         "steps": [
+          {
+           "color": "green",
+           "value": null
+          },
+          {
+           "color": "orange",
+           "value": 1
+          }
+         ]
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Drain blockers"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "thresholds"
+        }
+       },
+       {
+        "id": "thresholds",
+        "value": {
+         "mode": "absolute",
+         "steps": [
+          {
+           "color": "green",
+           "value": null
+          },
+          {
+           "color": "orange",
+           "value": 1
+          }
+         ]
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "colorMode": "background",
+    "graphMode": "none",
+    "justifyMode": "center",
+    "orientation": "vertical",
+    "textMode": "value_and_name",
+    "wideLayout": false,
+    "text": {
+     "titleSize": 12
+    }
+   }
+  },
+  {
+   "id": 2,
+   "type": "table",
+   "title": "Node health",
+   "description": "The host itself, whatever runs on it. Load per core = 5-minute load average per vCPU; over 1 means processes wait. Disk busy = share of time the busiest disk was working. Memory here is the whole host, including the system.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${ds_metrics}"
+   },
+   "gridPos": {
+    "h": 9,
+    "w": 24,
+    "x": 0,
+    "y": 4
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "max by (cluster, node, status) (topk by (cluster, node) (1, label_replace(4 * (max by (cluster, node) (kube_node_status_condition{cluster=~\"$clusters\",node=~\"$node\",condition=\"Ready\",status=\"true\"}) == 0) + 4, \"status\", \"Not ready\", \"\", \"\") or label_replace(3 * (max by (cluster, node, condition) (kube_node_status_condition{cluster=~\"$clusters\",node=~\"$node\",condition=~\"MemoryPressure|DiskPressure|PIDPressure\",status=\"true\"}) == 1), \"status\", \"$1\", \"condition\", \"(.+)\") or label_replace(2 * (max by (cluster, node) (kube_node_spec_unschedulable{cluster=~\"$clusters\",node=~\"$node\"}) == 1), \"status\", \"Cordoned\", \"\", \"\") or label_replace(1 * (max by (cluster, node) (kube_node_status_condition{cluster=~\"$clusters\",node=~\"$node\",condition=\"Ready\",status=\"true\"}) == 1), \"status\", \"Ready\", \"\", \"\")))",
+     "instant": true,
+     "range": false,
+     "format": "table"
+    },
+    {
+     "refId": "B",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "time() - max by (cluster, node) (label_replace(node_boot_time_seconds{cluster=~\"$clusters\",instance=~\"$node\"}, \"node\", \"$1\", \"instance\", \"(.+)\"))",
+     "instant": true,
+     "range": false,
+     "format": "table"
+    },
+    {
+     "refId": "C",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "sum by (cluster, node) (rate(node_cpu_usage_seconds_total{cluster=~\"$clusters\",node=~\"$node\"}[$__rate_interval])) / on (cluster, node) max by (cluster, node) (kube_node_status_capacity{cluster=~\"$clusters\",node=~\"$node\",resource=\"cpu\"})",
+     "instant": true,
+     "range": false,
+     "format": "table"
+    },
+    {
+     "refId": "D",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "max by (cluster, node) (label_replace(node_load5{cluster=~\"$clusters\",instance=~\"$node\"}, \"node\", \"$1\", \"instance\", \"(.+)\")) / on (cluster, node) max by (cluster, node) (kube_node_status_capacity{cluster=~\"$clusters\",node=~\"$node\",resource=\"cpu\"})",
+     "instant": true,
+     "range": false,
+     "format": "table"
+    },
+    {
+     "refId": "E",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "max by (cluster, node) (label_replace(1 - node_memory_MemAvailable_bytes{cluster=~\"$clusters\",instance=~\"$node\"} / node_memory_MemTotal_bytes{cluster=~\"$clusters\",instance=~\"$node\"}, \"node\", \"$1\", \"instance\", \"(.+)\"))",
+     "instant": true,
+     "range": false,
+     "format": "table"
+    },
+    {
+     "refId": "F",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "max by (cluster, node) (label_replace(max by (cluster, instance) ((1 - node_filesystem_avail_bytes{cluster=~\"$clusters\",instance=~\"$node\",fstype=~\"ext4|xfs|btrfs\"} / node_filesystem_size_bytes{cluster=~\"$clusters\",instance=~\"$node\",fstype=~\"ext4|xfs|btrfs\"}) unless node_filesystem_readonly{cluster=~\"$clusters\",instance=~\"$node\",fstype=~\"ext4|xfs|btrfs\"} == 1), \"node\", \"$1\", \"instance\", \"(.+)\"))",
+     "instant": true,
+     "range": false,
+     "format": "table"
+    },
+    {
+     "refId": "G",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "max by (cluster, node) (label_replace((1 - node_filesystem_files_free{cluster=~\"$clusters\",instance=~\"$node\",fstype=~\"ext4|xfs|btrfs\"} / (node_filesystem_files{cluster=~\"$clusters\",instance=~\"$node\",fstype=~\"ext4|xfs|btrfs\"} > 0)) unless node_filesystem_readonly{cluster=~\"$clusters\",instance=~\"$node\",fstype=~\"ext4|xfs|btrfs\"} == 1, \"node\", \"$1\", \"instance\", \"(.+)\"))",
+     "instant": true,
+     "range": false,
+     "format": "table"
+    },
+    {
+     "refId": "H",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "max by (cluster, node) (label_replace(max by (cluster, instance) (rate(node_disk_io_time_seconds_total{cluster=~\"$clusters\",instance=~\"$node\"}[$__rate_interval])), \"node\", \"$1\", \"instance\", \"(.+)\"))",
+     "instant": true,
+     "range": false,
+     "format": "table"
+    },
+    {
+     "refId": "J",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "max by (cluster, node) (label_replace(increase((node_vmstat_oom_kill{cluster=~\"$clusters\",instance=~\"$node\"} + 0)[24h:5m]), \"node\", \"$1\", \"instance\", \"(.+)\"))",
+     "instant": true,
+     "range": false,
+     "format": "table"
+    },
+    {
+     "refId": "K",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "max by (cluster, node) (label_replace(node_timex_sync_status{cluster=~\"$clusters\",instance=~\"$node\"}, \"node\", \"$1\", \"instance\", \"(.+)\"))",
+     "instant": true,
+     "range": false,
+     "format": "table"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "align": "left",
+      "filterable": false,
+      "minWidth": 62,
+      "wrapHeaderText": true,
+      "cellOptions": {
+       "type": "auto",
+       "wrapText": true
+      }
+     },
+     "noValue": "-"
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byRegexp",
+       "options": "/.*/"
+      },
+      "properties": [
+       {
+        "id": "filterable",
+        "value": false
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Node"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 150
+       },
+       {
+        "id": "custom.cellOptions",
+        "value": {
+         "type": "auto",
+         "wrapText": false
+        }
+       },
+       {
+        "id": "mappings",
+        "value": [
+         {
+          "type": "regex",
+          "options": {
+           "pattern": "^(ip-[0-9-]+)\\..*$",
+           "result": {
+            "text": "$1",
+            "index": 0
+           }
+          }
+         }
+        ]
+       },
+       {
+        "id": "links",
+        "value": [
+         {
+          "title": "Show only ${__value.raw}",
+          "url": "/d/admin-nodes?${clusters:queryparam}&var-node=${__value.raw}&${__url_time_range}"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Cluster"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 150
+       },
+       {
+        "id": "links",
+        "value": [
+         {
+          "title": "Open cluster ${__value.raw}",
+          "url": "/d/admin-cluster?var-cluster=${__value.raw}&${__url_time_range}"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Status"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 130
+       },
+       {
+        "id": "custom.cellOptions",
+        "value": {
+         "type": "color-text",
+         "wrapText": true
+        }
+       },
+       {
+        "id": "mappings",
+        "value": [
+         {
+          "type": "value",
+          "options": {
+           "Not ready": {
+            "text": "NotReady",
+            "color": "red",
+            "index": 0
+           },
+           "MemoryPressure": {
+            "color": "red",
+            "index": 1
+           },
+           "DiskPressure": {
+            "color": "red",
+            "index": 2
+           },
+           "PIDPressure": {
+            "color": "red",
+            "index": 3
+           },
+           "Cordoned": {
+            "color": "orange",
+            "index": 4
+           },
+           "Ready": {
+            "color": "green",
+            "index": 5
+           }
+          }
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Uptime"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "s"
+       },
+       {
+        "id": "decimals",
+        "value": 0
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "CPU utilization"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "percentunit"
+       },
+       {
+        "id": "decimals",
+        "value": 0
+       },
+       {
+        "id": "min",
+        "value": 0
+       },
+       {
+        "id": "max",
+        "value": 1
+       },
+       {
+        "id": "thresholds",
+        "value": {
+         "mode": "absolute",
+         "steps": [
+          {
+           "color": "green",
+           "value": null
+          },
+          {
+           "color": "orange",
+           "value": 0.8
+          },
+          {
+           "color": "red",
+           "value": 0.9
+          }
+         ]
+        }
+       },
+       {
+        "id": "color",
+        "value": {
+         "mode": "thresholds"
+        }
+       },
+       {
+        "id": "custom.cellOptions",
+        "value": {
+         "type": "gauge",
+         "mode": "basic",
+         "valueDisplayMode": "text"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Load per core"
+      },
+      "properties": [
+       {
+        "id": "thresholds",
+        "value": {
+         "mode": "absolute",
+         "steps": [
+          {
+           "color": "transparent",
+           "value": null
+          },
+          {
+           "color": "orange",
+           "value": 1
+          },
+          {
+           "color": "red",
+           "value": 2
+          }
+         ]
+        }
+       },
+       {
+        "id": "color",
+        "value": {
+         "mode": "thresholds"
+        }
+       },
+       {
+        "id": "custom.cellOptions",
+        "value": {
+         "type": "color-background",
+         "mode": "basic"
+        }
+       },
+       {
+        "id": "decimals",
+        "value": 2
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Memory utilization"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "percentunit"
+       },
+       {
+        "id": "decimals",
+        "value": 0
+       },
+       {
+        "id": "min",
+        "value": 0
+       },
+       {
+        "id": "max",
+        "value": 1
+       },
+       {
+        "id": "thresholds",
+        "value": {
+         "mode": "absolute",
+         "steps": [
+          {
+           "color": "green",
+           "value": null
+          },
+          {
+           "color": "orange",
+           "value": 0.85
+          },
+          {
+           "color": "red",
+           "value": 0.95
+          }
+         ]
+        }
+       },
+       {
+        "id": "color",
+        "value": {
+         "mode": "thresholds"
+        }
+       },
+       {
+        "id": "custom.cellOptions",
+        "value": {
+         "type": "gauge",
+         "mode": "basic",
+         "valueDisplayMode": "text"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Disk utilization"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "percentunit"
+       },
+       {
+        "id": "decimals",
+        "value": 0
+       },
+       {
+        "id": "min",
+        "value": 0
+       },
+       {
+        "id": "max",
+        "value": 1
+       },
+       {
+        "id": "thresholds",
+        "value": {
+         "mode": "absolute",
+         "steps": [
+          {
+           "color": "green",
+           "value": null
+          },
+          {
+           "color": "orange",
+           "value": 0.75
+          },
+          {
+           "color": "red",
+           "value": 0.85
+          }
+         ]
+        }
+       },
+       {
+        "id": "color",
+        "value": {
+         "mode": "thresholds"
+        }
+       },
+       {
+        "id": "custom.cellOptions",
+        "value": {
+         "type": "gauge",
+         "mode": "basic",
+         "valueDisplayMode": "text"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Inode utilization"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "percentunit"
+       },
+       {
+        "id": "decimals",
+        "value": 0
+       },
+       {
+        "id": "min",
+        "value": 0
+       },
+       {
+        "id": "max",
+        "value": 1
+       },
+       {
+        "id": "thresholds",
+        "value": {
+         "mode": "absolute",
+         "steps": [
+          {
+           "color": "green",
+           "value": null
+          },
+          {
+           "color": "orange",
+           "value": 0.75
+          },
+          {
+           "color": "red",
+           "value": 0.85
+          }
+         ]
+        }
+       },
+       {
+        "id": "color",
+        "value": {
+         "mode": "thresholds"
+        }
+       },
+       {
+        "id": "custom.cellOptions",
+        "value": {
+         "type": "gauge",
+         "mode": "basic",
+         "valueDisplayMode": "text"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Disk busy"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "percentunit"
+       },
+       {
+        "id": "decimals",
+        "value": 0
+       },
+       {
+        "id": "min",
+        "value": 0
+       },
+       {
+        "id": "max",
+        "value": 1
+       },
+       {
+        "id": "thresholds",
+        "value": {
+         "mode": "absolute",
+         "steps": [
+          {
+           "color": "green",
+           "value": null
+          },
+          {
+           "color": "orange",
+           "value": 0.7
+          },
+          {
+           "color": "red",
+           "value": 0.9
+          }
+         ]
+        }
+       },
+       {
+        "id": "color",
+        "value": {
+         "mode": "thresholds"
+        }
+       },
+       {
+        "id": "custom.cellOptions",
+        "value": {
+         "type": "gauge",
+         "mode": "basic",
+         "valueDisplayMode": "text"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "OOM kills (24h)"
+      },
+      "properties": [
+       {
+        "id": "thresholds",
+        "value": {
+         "mode": "absolute",
+         "steps": [
+          {
+           "color": "transparent",
+           "value": null
+          },
+          {
+           "color": "orange",
+           "value": 0.5
+          }
+         ]
+        }
+       },
+       {
+        "id": "color",
+        "value": {
+         "mode": "thresholds"
+        }
+       },
+       {
+        "id": "custom.cellOptions",
+        "value": {
+         "type": "color-background",
+         "mode": "basic"
+        }
+       },
+       {
+        "id": "decimals",
+        "value": 0
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Time sync"
+      },
+      "properties": [
+       {
+        "id": "custom.cellOptions",
+        "value": {
+         "type": "color-text"
+        }
+       },
+       {
+        "id": "mappings",
+        "value": [
+         {
+          "type": "value",
+          "options": {
+           "1": {
+            "text": "Synced",
+            "color": "green",
+            "index": 0
+           },
+           "0": {
+            "text": "Not synced",
+            "color": "red",
+            "index": 1
+           }
+          }
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "showHeader": true,
+    "cellHeight": "sm",
+    "footer": {
+     "show": false
+    }
+   },
+   "transformations": [
+    {
+     "id": "merge",
+     "options": {}
+    },
+    {
+     "id": "filterByValue",
+     "options": {
+      "type": "include",
+      "match": "any",
+      "filters": [
+       {
+        "fieldName": "Value #A",
+        "config": {
+         "id": "isNotNull",
+         "options": {}
+        }
+       }
+      ]
+     }
+    },
+    {
+     "id": "sortBy",
+     "options": {
+      "sort": [
+       {
+        "field": "Value #A",
+        "desc": true
+       }
+      ]
+     }
+    },
+    {
+     "id": "organize",
+     "options": {
+      "excludeByName": {
+       "Time": true,
+       "Value #A": true
+      },
+      "indexByName": {
+       "node": 0,
+       "cluster": 1,
+       "status": 2,
+       "Value #B": 3,
+       "Value #C": 4,
+       "Value #D": 5,
+       "Value #E": 6,
+       "Value #F": 7,
+       "Value #G": 8,
+       "Value #H": 9,
+       "Value #J": 10,
+       "Value #K": 11
+      },
+      "renameByName": {
+       "node": "Node",
+       "cluster": "Cluster",
+       "status": "Status",
+       "Value #B": "Uptime",
+       "Value #C": "CPU utilization",
+       "Value #D": "Load per core",
+       "Value #E": "Memory utilization",
+       "Value #F": "Disk utilization",
+       "Value #G": "Inode utilization",
+       "Value #H": "Disk busy",
+       "Value #J": "OOM kills (24h)",
+       "Value #K": "Time sync"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": 3,
+   "type": "table",
+   "title": "Maintenance",
+   "description": "What to upgrade or replace. Update compares each node with the newest node of its cluster, so after an upgrade the old nodes show as outdated; it does not know about versions that no node runs yet.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${ds_metrics}"
+   },
+   "gridPos": {
+    "h": 9,
+    "w": 24,
+    "x": 0,
+    "y": 13
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "max by (cluster, node, update) (label_replace(0 * (max by (cluster, node) (max by (cluster, node, kubelet_version, os_image) (label_replace(kube_node_info{cluster=~\"$clusters\"}, \"kubelet_version\", \"$1\", \"kubelet_version\", \"v?([0-9.]+).*\")) unless on (cluster, kubelet_version) (max by (cluster, node, kubelet_version, os_image) (label_replace(kube_node_info{cluster=~\"$clusters\"}, \"kubelet_version\", \"$1\", \"kubelet_version\", \"v?([0-9.]+).*\")) and on (cluster, node) topk by (cluster) (1, max by (cluster, node) (kube_node_created{cluster=~\"$clusters\"})))) and on (cluster, node) max by (cluster, node) (kube_node_info{cluster=~\"$clusters\",node=~\"$node\"})) + 2, \"update\", \"Kubelet outdated\", \"\", \"\") or label_replace(0 * ((max by (cluster, node) (max by (cluster, node, os_image, family) (label_replace(max by (cluster, node, kubelet_version, os_image) (label_replace(kube_node_info{cluster=~\"$clusters\"}, \"kubelet_version\", \"$1\", \"kubelet_version\", \"v?([0-9.]+).*\")), \"family\", \"$1\", \"os_image\", \"([^0-9]+).*\")) unless on (cluster, family, os_image) (max by (cluster, node, os_image, family) (label_replace(max by (cluster, node, kubelet_version, os_image) (label_replace(kube_node_info{cluster=~\"$clusters\"}, \"kubelet_version\", \"$1\", \"kubelet_version\", \"v?([0-9.]+).*\")), \"family\", \"$1\", \"os_image\", \"([^0-9]+).*\")) and on (cluster, node) topk by (cluster, family) (1, max by (cluster, node) (kube_node_created{cluster=~\"$clusters\"}) * on (cluster, node) group_left (family) max by (cluster, node, family) (max by (cluster, node, os_image, family) (label_replace(max by (cluster, node, kubelet_version, os_image) (label_replace(kube_node_info{cluster=~\"$clusters\"}, \"kubelet_version\", \"$1\", \"kubelet_version\", \"v?([0-9.]+).*\")), \"family\", \"$1\", \"os_image\", \"([^0-9]+).*\")))))) and on (cluster, node) max by (cluster, node) (kube_node_info{cluster=~\"$clusters\",node=~\"$node\"})) unless on (cluster, node) (max by (cluster, node) (max by (cluster, node, kubelet_version, os_image) (label_replace(kube_node_info{cluster=~\"$clusters\"}, \"kubelet_version\", \"$1\", \"kubelet_version\", \"v?([0-9.]+).*\")) unless on (cluster, kubelet_version) (max by (cluster, node, kubelet_version, os_image) (label_replace(kube_node_info{cluster=~\"$clusters\"}, \"kubelet_version\", \"$1\", \"kubelet_version\", \"v?([0-9.]+).*\")) and on (cluster, node) topk by (cluster) (1, max by (cluster, node) (kube_node_created{cluster=~\"$clusters\"})))) and on (cluster, node) max by (cluster, node) (kube_node_info{cluster=~\"$clusters\",node=~\"$node\"}))) + 1, \"update\", \"OS outdated\", \"\", \"\") or label_replace(0 * (max by (cluster, node) (kube_node_info{cluster=~\"$clusters\",node=~\"$node\"}) unless on (cluster, node) ((max by (cluster, node) (max by (cluster, node, kubelet_version, os_image) (label_replace(kube_node_info{cluster=~\"$clusters\"}, \"kubelet_version\", \"$1\", \"kubelet_version\", \"v?([0-9.]+).*\")) unless on (cluster, kubelet_version) (max by (cluster, node, kubelet_version, os_image) (label_replace(kube_node_info{cluster=~\"$clusters\"}, \"kubelet_version\", \"$1\", \"kubelet_version\", \"v?([0-9.]+).*\")) and on (cluster, node) topk by (cluster) (1, max by (cluster, node) (kube_node_created{cluster=~\"$clusters\"})))) and on (cluster, node) max by (cluster, node) (kube_node_info{cluster=~\"$clusters\",node=~\"$node\"})) or (max by (cluster, node) (max by (cluster, node, os_image, family) (label_replace(max by (cluster, node, kubelet_version, os_image) (label_replace(kube_node_info{cluster=~\"$clusters\"}, \"kubelet_version\", \"$1\", \"kubelet_version\", \"v?([0-9.]+).*\")), \"family\", \"$1\", \"os_image\", \"([^0-9]+).*\")) unless on (cluster, family, os_image) (max by (cluster, node, os_image, family) (label_replace(max by (cluster, node, kubelet_version, os_image) (label_replace(kube_node_info{cluster=~\"$clusters\"}, \"kubelet_version\", \"$1\", \"kubelet_version\", \"v?([0-9.]+).*\")), \"family\", \"$1\", \"os_image\", \"([^0-9]+).*\")) and on (cluster, node) topk by (cluster, family) (1, max by (cluster, node) (kube_node_created{cluster=~\"$clusters\"}) * on (cluster, node) group_left (family) max by (cluster, node, family) (max by (cluster, node, os_image, family) (label_replace(max by (cluster, node, kubelet_version, os_image) (label_replace(kube_node_info{cluster=~\"$clusters\"}, \"kubelet_version\", \"$1\", \"kubelet_version\", \"v?([0-9.]+).*\")), \"family\", \"$1\", \"os_image\", \"([^0-9]+).*\")))))) and on (cluster, node) max by (cluster, node) (kube_node_info{cluster=~\"$clusters\",node=~\"$node\"})))), \"update\", \"Current\", \"\", \"\"))",
+     "instant": true,
+     "range": false,
+     "format": "table"
+    },
+    {
+     "refId": "B",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "(time() - max by (cluster, node) (kube_node_created{cluster=~\"$clusters\",node=~\"$node\"}))",
+     "instant": true,
+     "range": false,
+     "format": "table"
+    },
+    {
+     "refId": "C",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "max by (cluster, node, type, zone, arch, group) (label_replace(label_join(label_replace(label_replace(label_replace(kube_node_labels{cluster=~\"$clusters\",node=~\"$node\"}, \"type\", \"$1\", \"label_node_kubernetes_io_instance_type\", \"(.+)\"), \"zone\", \"$1\", \"label_topology_kubernetes_io_zone\", \"(.+)\"), \"arch\", \"$1\", \"label_kubernetes_io_arch\", \"(.+)\"), \"group\", \"\", \"label_eks_amazonaws_com_nodegroup\", \"label_karpenter_sh_nodepool\"), \"group\", \"$1\", \"group\", \"(.+)\"))",
+     "instant": true,
+     "range": false,
+     "format": "table"
+    },
+    {
+     "refId": "D",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "max by (cluster, node, version, os_image, kernel_version, container_runtime_version) (label_replace(label_replace(label_replace(kube_node_info{cluster=~\"$clusters\",node=~\"$node\"}, \"version\", \"$1\", \"kubelet_version\", \"v?([0-9.]+).*\"), \"kernel_version\", \"$1\", \"kernel_version\", \"([0-9]+[0-9.]*(-[0-9.]+[0-9])?).*\"), \"container_runtime_version\", \"$1\", \"container_runtime_version\", \"(?:containerd|cri-o)://(.+)\"))",
+     "instant": true,
+     "range": false,
+     "format": "table"
+    },
+    {
+     "refId": "E",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "count by (cluster, node) (max by (cluster, node, key, effect) (kube_node_spec_taint{cluster=~\"$clusters\",node=~\"$node\"})) or 0 * max by (cluster, node) (kube_node_info{cluster=~\"$clusters\",node=~\"$node\"})",
+     "instant": true,
+     "range": false,
+     "format": "table"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "align": "left",
+      "filterable": false,
+      "minWidth": 62,
+      "wrapHeaderText": true,
+      "cellOptions": {
+       "type": "auto",
+       "wrapText": true
+      }
+     },
+     "noValue": "-"
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byRegexp",
+       "options": "/.*/"
+      },
+      "properties": [
+       {
+        "id": "filterable",
+        "value": false
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Node"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 150
+       },
+       {
+        "id": "custom.cellOptions",
+        "value": {
+         "type": "auto",
+         "wrapText": false
+        }
+       },
+       {
+        "id": "mappings",
+        "value": [
+         {
+          "type": "regex",
+          "options": {
+           "pattern": "^(ip-[0-9-]+)\\..*$",
+           "result": {
+            "text": "$1",
+            "index": 0
+           }
+          }
+         }
+        ]
+       },
+       {
+        "id": "links",
+        "value": [
+         {
+          "title": "Show only ${__value.raw}",
+          "url": "/d/admin-nodes?${clusters:queryparam}&var-node=${__value.raw}&${__url_time_range}"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Cluster"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 150
+       },
+       {
+        "id": "links",
+        "value": [
+         {
+          "title": "Open cluster ${__value.raw}",
+          "url": "/d/admin-cluster?var-cluster=${__value.raw}&${__url_time_range}"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Update"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 130
+       },
+       {
+        "id": "custom.cellOptions",
+        "value": {
+         "type": "color-text"
+        }
+       },
+       {
+        "id": "mappings",
+        "value": [
+         {
+          "type": "value",
+          "options": {
+           "Kubelet outdated": {
+            "color": "red",
+            "index": 0
+           },
+           "OS outdated": {
+            "color": "orange",
+            "index": 1
+           },
+           "Current": {
+            "color": "green",
+            "index": 2
+           }
+          }
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Age"
+      },
+      "properties": [
+       {
+        "id": "thresholds",
+        "value": {
+         "mode": "absolute",
+         "steps": [
+          {
+           "color": "transparent",
+           "value": null
+          },
+          {
+           "color": "orange",
+           "value": 7776000
+          },
+          {
+           "color": "red",
+           "value": 15552000
+          }
+         ]
+        }
+       },
+       {
+        "id": "color",
+        "value": {
+         "mode": "thresholds"
+        }
+       },
+       {
+        "id": "custom.cellOptions",
+        "value": {
+         "type": "color-background",
+         "mode": "basic"
+        }
+       },
+       {
+        "id": "unit",
+        "value": "s"
+       },
+       {
+        "id": "decimals",
+        "value": 0
+       },
+       {
+        "id": "custom.width",
+        "value": 85
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Instance type"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 98
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Arch"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 65
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Zone"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 90
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Kubelet"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 75
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "OS image"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 225
+       },
+       {
+        "id": "custom.cellOptions",
+        "value": {
+         "type": "auto",
+         "wrapText": false
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Kernel"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 115
+       },
+       {
+        "id": "custom.cellOptions",
+        "value": {
+         "type": "auto",
+         "wrapText": false
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "containerd"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 85
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Taints"
+      },
+      "properties": [
+       {
+        "id": "decimals",
+        "value": 0
+       },
+       {
+        "id": "custom.width",
+        "value": 62
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "showHeader": true,
+    "cellHeight": "sm",
+    "footer": {
+     "show": false
+    }
+   },
+   "transformations": [
+    {
+     "id": "merge",
+     "options": {}
+    },
+    {
+     "id": "sortBy",
+     "options": {
+      "sort": [
+       {
+        "field": "Value #A",
+        "desc": true
+       }
+      ]
+     }
+    },
+    {
+     "id": "organize",
+     "options": {
+      "excludeByName": {
+       "Time": true,
+       "Value #A": true,
+       "Value #C": true,
+       "Value #D": true
+      },
+      "indexByName": {
+       "node": 0,
+       "cluster": 1,
+       "update": 2,
+       "Value #B": 3,
+       "type": 4,
+       "arch": 5,
+       "zone": 6,
+       "group": 7,
+       "version": 8,
+       "os_image": 9,
+       "kernel_version": 10,
+       "container_runtime_version": 11,
+       "Value #E": 12
+      },
+      "renameByName": {
+       "node": "Node",
+       "cluster": "Cluster",
+       "update": "Update",
+       "Value #B": "Age",
+       "type": "Instance type",
+       "arch": "Arch",
+       "zone": "Zone",
+       "group": "Node group",
+       "version": "Kubelet",
+       "os_image": "OS image",
+       "kernel_version": "Kernel",
+       "container_runtime_version": "containerd",
+       "Value #E": "Taints"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": 4,
+   "type": "table",
+   "title": "Drain blockers: PodDisruptionBudgets without room",
+   "description": "No pod of these may be evicted now, so draining its node hangs. Usual causes: minAvailable equal to the replicas, or a pod that is not ready.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${ds_metrics}"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 0,
+    "y": 22
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "((max by (cluster, namespace, poddisruptionbudget) (kube_poddisruptionbudget_status_current_healthy{cluster=~\"$clusters\"}) - max by (cluster, namespace, poddisruptionbudget) (kube_poddisruptionbudget_status_desired_healthy{cluster=~\"$clusters\"})) <= 0 and max by (cluster, namespace, poddisruptionbudget) (kube_poddisruptionbudget_status_desired_healthy{cluster=~\"$clusters\"}) > 0)",
+     "instant": true,
+     "range": false,
+     "format": "table"
+    },
+    {
+     "refId": "B",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "max by (cluster, namespace, poddisruptionbudget) (kube_poddisruptionbudget_status_current_healthy{cluster=~\"$clusters\"}) and ((max by (cluster, namespace, poddisruptionbudget) (kube_poddisruptionbudget_status_current_healthy{cluster=~\"$clusters\"}) - max by (cluster, namespace, poddisruptionbudget) (kube_poddisruptionbudget_status_desired_healthy{cluster=~\"$clusters\"})) <= 0 and max by (cluster, namespace, poddisruptionbudget) (kube_poddisruptionbudget_status_desired_healthy{cluster=~\"$clusters\"}) > 0)",
+     "instant": true,
+     "range": false,
+     "format": "table"
+    },
+    {
+     "refId": "C",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "max by (cluster, namespace, poddisruptionbudget) (kube_poddisruptionbudget_status_desired_healthy{cluster=~\"$clusters\"}) and ((max by (cluster, namespace, poddisruptionbudget) (kube_poddisruptionbudget_status_current_healthy{cluster=~\"$clusters\"}) - max by (cluster, namespace, poddisruptionbudget) (kube_poddisruptionbudget_status_desired_healthy{cluster=~\"$clusters\"})) <= 0 and max by (cluster, namespace, poddisruptionbudget) (kube_poddisruptionbudget_status_desired_healthy{cluster=~\"$clusters\"}) > 0)",
+     "instant": true,
+     "range": false,
+     "format": "table"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "align": "left",
+      "filterable": false,
+      "minWidth": 62,
+      "wrapHeaderText": true,
+      "cellOptions": {
+       "type": "auto",
+       "wrapText": true
+      }
+     },
+     "noValue": "None"
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byRegexp",
+       "options": "/.*/"
+      },
+      "properties": [
+       {
+        "id": "filterable",
+        "value": false
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Namespace"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 150
+       },
+       {
+        "id": "links",
+        "value": [
+         {
+          "title": "Open ${__value.raw} in Workloads",
+          "url": "/d/team-workloads?var-cluster=${__data.fields.Cluster}&var-namespace=${__value.raw}&${__url_time_range}"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Cluster"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 150
+       },
+       {
+        "id": "links",
+        "value": [
+         {
+          "title": "Open cluster ${__value.raw}",
+          "url": "/d/admin-cluster?var-cluster=${__value.raw}&${__url_time_range}"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Healthy pods"
+      },
+      "properties": [
+       {
+        "id": "decimals",
+        "value": 0
+       },
+       {
+        "id": "custom.width",
+        "value": 100
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Required"
+      },
+      "properties": [
+       {
+        "id": "decimals",
+        "value": 0
+       },
+       {
+        "id": "custom.width",
+        "value": 85
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "showHeader": true,
+    "cellHeight": "sm",
+    "footer": {
+     "show": false
+    }
+   },
+   "transformations": [
+    {
+     "id": "merge",
+     "options": {}
+    },
+    {
+     "id": "sortBy",
+     "options": {
+      "sort": [
+       {
+        "field": "namespace",
+        "desc": false
+       }
+      ]
+     }
+    },
+    {
+     "id": "organize",
+     "options": {
+      "excludeByName": {
+       "Time": true,
+       "Value #A": true
+      },
+      "indexByName": {
+       "poddisruptionbudget": 0,
+       "namespace": 1,
+       "cluster": 2,
+       "Value #B": 3,
+       "Value #C": 4
+      },
+      "renameByName": {
+       "poddisruptionbudget": "PodDisruptionBudget",
+       "namespace": "Namespace",
+       "cluster": "Cluster",
+       "Value #B": "Healthy pods",
+       "Value #C": "Required"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": 5,
+   "type": "table",
+   "title": "Single-replica workloads: down while their node is drained",
+   "description": "A second replica (and a PodDisruptionBudget) avoids the downtime. For databases this may be on purpose.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${ds_metrics}"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 12,
+    "y": 22
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "max by (cluster, namespace, name, kind) (label_replace(label_replace(label_replace(label_join({__name__=~\"kube_deployment_spec_replicas|kube_statefulset_replicas\",cluster=~\"$clusters\"}, \"name\", \"\", \"deployment\", \"statefulset\", \"daemonset\"), \"kind\", \"Deployment\", \"deployment\", \".+\"), \"kind\", \"StatefulSet\", \"statefulset\", \".+\"), \"kind\", \"DaemonSet\", \"daemonset\", \".+\")) == 1",
+     "instant": true,
+     "range": false,
+     "format": "table"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "align": "left",
+      "filterable": false,
+      "minWidth": 62,
+      "wrapHeaderText": true,
+      "cellOptions": {
+       "type": "auto",
+       "wrapText": true
+      }
+     },
+     "noValue": "None"
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byRegexp",
+       "options": "/.*/"
+      },
+      "properties": [
+       {
+        "id": "filterable",
+        "value": false
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Workload"
+      },
+      "properties": [
+       {
+        "id": "links",
+        "value": [
+         {
+          "title": "Open ${__value.raw} in Workloads",
+          "url": "/d/team-workloads?var-cluster=${__data.fields.Cluster}&var-namespace=${__data.fields.Namespace}&var-workload=${__value.raw}&${__url_time_range}"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Kind"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 110
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Namespace"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 150
+       },
+       {
+        "id": "links",
+        "value": [
+         {
+          "title": "Open ${__value.raw} in Workloads",
+          "url": "/d/team-workloads?var-cluster=${__data.fields.Cluster}&var-namespace=${__value.raw}&${__url_time_range}"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Cluster"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 150
+       },
+       {
+        "id": "links",
+        "value": [
+         {
+          "title": "Open cluster ${__value.raw}",
+          "url": "/d/admin-cluster?var-cluster=${__value.raw}&${__url_time_range}"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "showHeader": true,
+    "cellHeight": "sm",
+    "footer": {
+     "show": false
+    }
+   },
+   "transformations": [
+    {
+     "id": "merge",
+     "options": {}
+    },
+    {
+     "id": "sortBy",
+     "options": {
+      "sort": [
+       {
+        "field": "namespace",
+        "desc": false
+       }
+      ]
+     }
+    },
+    {
+     "id": "organize",
+     "options": {
+      "excludeByName": {
+       "Time": true,
+       "Value #A": true,
+       "Value": true
+      },
+      "indexByName": {
+       "name": 0,
+       "kind": 1,
+       "namespace": 2,
+       "cluster": 3
+      },
+      "renameByName": {
+       "name": "Workload",
+       "kind": "Kind",
+       "namespace": "Namespace",
+       "cluster": "Cluster"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": 6,
+   "type": "row",
+   "title": "Utilization",
+   "collapsed": false,
+   "gridPos": {
+    "h": 1,
+    "w": 24,
+    "x": 0,
+    "y": 30
+   },
+   "panels": []
+  },
+  {
+   "id": 7,
+   "type": "timeseries",
+   "title": "CPU utilization",
+   "description": "Share of the vCPUs of the node.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${ds_metrics}"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 0,
+    "y": 31
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "sum by (cluster, node) (rate(node_cpu_usage_seconds_total{cluster=~\"$clusters\",node=~\"$node\"}[$__rate_interval])) / on (cluster, node) max by (cluster, node) (kube_node_status_capacity{cluster=~\"$clusters\",node=~\"$node\",resource=\"cpu\"})",
+     "legendFormat": "{{node}}"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "percentunit",
+     "min": 0,
+     "color": {
+      "mode": "palette-classic-by-name"
+     },
+     "custom": {
+      "lineWidth": 2,
+      "fillOpacity": 0,
+      "showPoints": "never",
+      "spanNulls": 180000,
+      "axisSoftMin": 0,
+      "axisSoftMax": 1
+     },
+     "decimals": 0,
+     "links": [
+      {
+       "title": "Show only ${__field.labels.node}",
+       "url": "/d/admin-nodes?${clusters:queryparam}&var-node=${__field.labels.node}&${__url_time_range}"
+      }
+     ]
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "showLegend": false,
+     "displayMode": "list",
+     "placement": "bottom",
+     "calcs": []
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc",
+     "hideZeros": false
+    }
+   }
+  },
+  {
+   "id": 8,
+   "type": "timeseries",
+   "title": "Memory utilization",
+   "description": "Whole host: 1 - MemAvailable / MemTotal.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${ds_metrics}"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 12,
+    "y": 31
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "max by (cluster, node) (label_replace(1 - node_memory_MemAvailable_bytes{cluster=~\"$clusters\",instance=~\"$node\"} / node_memory_MemTotal_bytes{cluster=~\"$clusters\",instance=~\"$node\"}, \"node\", \"$1\", \"instance\", \"(.+)\"))",
+     "legendFormat": "{{node}}"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "percentunit",
+     "min": 0,
+     "color": {
+      "mode": "palette-classic-by-name"
+     },
+     "custom": {
+      "lineWidth": 2,
+      "fillOpacity": 0,
+      "showPoints": "never",
+      "spanNulls": 180000,
+      "axisSoftMin": 0,
+      "axisSoftMax": 1
+     },
+     "decimals": 0,
+     "links": [
+      {
+       "title": "Show only ${__field.labels.node}",
+       "url": "/d/admin-nodes?${clusters:queryparam}&var-node=${__field.labels.node}&${__url_time_range}"
+      }
+     ]
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "showLegend": false,
+     "displayMode": "list",
+     "placement": "bottom",
+     "calcs": []
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc",
+     "hideZeros": false
+    }
+   }
+  },
+  {
+   "id": 9,
+   "type": "timeseries",
+   "title": "Load per core",
+   "description": "5-minute load average / vCPUs. Over 1 = processes wait for CPU or disk.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${ds_metrics}"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 0,
+    "y": 39
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "max by (cluster, node) (label_replace(node_load5{cluster=~\"$clusters\",instance=~\"$node\"}, \"node\", \"$1\", \"instance\", \"(.+)\")) / on (cluster, node) max by (cluster, node) (kube_node_status_capacity{cluster=~\"$clusters\",node=~\"$node\",resource=\"cpu\"})",
+     "legendFormat": "{{node}}"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "min": 0,
+     "color": {
+      "mode": "palette-classic-by-name"
+     },
+     "custom": {
+      "lineWidth": 2,
+      "fillOpacity": 0,
+      "showPoints": "never",
+      "spanNulls": 180000,
+      "axisSoftMin": 0
+     },
+     "links": [
+      {
+       "title": "Show only ${__field.labels.node}",
+       "url": "/d/admin-nodes?${clusters:queryparam}&var-node=${__field.labels.node}&${__url_time_range}"
+      }
+     ]
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "showLegend": false,
+     "displayMode": "list",
+     "placement": "bottom",
+     "calcs": []
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc",
+     "hideZeros": false
+    }
+   }
+  },
+  {
+   "id": 10,
+   "type": "timeseries",
+   "title": "Disk busy",
+   "description": "Share of time the busiest disk was working.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${ds_metrics}"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 12,
+    "y": 39
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "max by (cluster, node) (label_replace(max by (cluster, instance) (rate(node_disk_io_time_seconds_total{cluster=~\"$clusters\",instance=~\"$node\"}[$__rate_interval])), \"node\", \"$1\", \"instance\", \"(.+)\"))",
+     "legendFormat": "{{node}}"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "percentunit",
+     "min": 0,
+     "color": {
+      "mode": "palette-classic-by-name"
+     },
+     "custom": {
+      "lineWidth": 2,
+      "fillOpacity": 0,
+      "showPoints": "never",
+      "spanNulls": 180000,
+      "axisSoftMin": 0,
+      "axisSoftMax": 1
+     },
+     "decimals": 0,
+     "links": [
+      {
+       "title": "Show only ${__field.labels.node}",
+       "url": "/d/admin-nodes?${clusters:queryparam}&var-node=${__field.labels.node}&${__url_time_range}"
+      }
+     ]
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "showLegend": false,
+     "displayMode": "list",
+     "placement": "bottom",
+     "calcs": []
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc",
+     "hideZeros": false
+    }
+   }
+  },
+  {
+   "id": 11,
+   "type": "timeseries",
+   "title": "Disk read",
+   "description": "All disks of the node.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${ds_metrics}"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 0,
+    "y": 47
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "max by (cluster, node) (label_replace(sum by (cluster, instance) (rate(node_disk_read_bytes_total{cluster=~\"$clusters\",instance=~\"$node\"}[$__rate_interval])), \"node\", \"$1\", \"instance\", \"(.+)\"))",
+     "legendFormat": "{{node}}"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "Bps",
+     "min": 0,
+     "color": {
+      "mode": "palette-classic-by-name"
+     },
+     "custom": {
+      "lineWidth": 2,
+      "fillOpacity": 0,
+      "showPoints": "never",
+      "spanNulls": 180000,
+      "axisSoftMin": 0
+     },
+     "links": [
+      {
+       "title": "Show only ${__field.labels.node}",
+       "url": "/d/admin-nodes?${clusters:queryparam}&var-node=${__field.labels.node}&${__url_time_range}"
+      }
+     ]
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "showLegend": false,
+     "displayMode": "list",
+     "placement": "bottom",
+     "calcs": []
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc",
+     "hideZeros": false
+    }
+   }
+  },
+  {
+   "id": 12,
+   "type": "timeseries",
+   "title": "Disk write",
+   "description": "All disks of the node. Compare with what the disk can do: about 150 MB/s for a hard disk, 500 MB/s for a SATA SSD.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${ds_metrics}"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 12,
+    "y": 47
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "max by (cluster, node) (label_replace(sum by (cluster, instance) (rate(node_disk_written_bytes_total{cluster=~\"$clusters\",instance=~\"$node\"}[$__rate_interval])), \"node\", \"$1\", \"instance\", \"(.+)\"))",
+     "legendFormat": "{{node}}"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "Bps",
+     "min": 0,
+     "color": {
+      "mode": "palette-classic-by-name"
+     },
+     "custom": {
+      "lineWidth": 2,
+      "fillOpacity": 0,
+      "showPoints": "never",
+      "spanNulls": 180000,
+      "axisSoftMin": 0
+     },
+     "links": [
+      {
+       "title": "Show only ${__field.labels.node}",
+       "url": "/d/admin-nodes?${clusters:queryparam}&var-node=${__field.labels.node}&${__url_time_range}"
+      }
+     ]
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "showLegend": false,
+     "displayMode": "list",
+     "placement": "bottom",
+     "calcs": []
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc",
+     "hideZeros": false
+    }
+   }
+  },
+  {
+   "id": 13,
+   "type": "table",
+   "title": "Top 20 pods by disk use",
+   "description": "Which pod is behind a busy disk: reads and writes together, on the selected nodes.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${ds_metrics}"
+   },
+   "gridPos": {
+    "h": 9,
+    "w": 24,
+    "x": 0,
+    "y": 55
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "topk(20, sum by (cluster, namespace, pod, node) (rate(container_fs_reads_bytes_total{cluster=~\"$clusters\",node=~\"$node\"}[$__rate_interval])) + sum by (cluster, namespace, pod, node) (rate(container_fs_writes_bytes_total{cluster=~\"$clusters\",node=~\"$node\"}[$__rate_interval])))",
+     "instant": true,
+     "range": false,
+     "format": "table"
+    },
+    {
+     "refId": "B",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "sum by (cluster, namespace, pod, node) (rate(container_fs_reads_bytes_total{cluster=~\"$clusters\",node=~\"$node\"}[$__rate_interval]))",
+     "instant": true,
+     "range": false,
+     "format": "table"
+    },
+    {
+     "refId": "C",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "sum by (cluster, namespace, pod, node) (rate(container_fs_writes_bytes_total{cluster=~\"$clusters\",node=~\"$node\"}[$__rate_interval]))",
+     "instant": true,
+     "range": false,
+     "format": "table"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "align": "left",
+      "filterable": false,
+      "minWidth": 62,
+      "wrapHeaderText": true,
+      "cellOptions": {
+       "type": "auto",
+       "wrapText": true
+      }
+     },
+     "noValue": "-"
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byRegexp",
+       "options": "/.*/"
+      },
+      "properties": [
+       {
+        "id": "filterable",
+        "value": false
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Pod"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 360
+       },
+       {
+        "id": "links",
+        "value": [
+         {
+          "title": "Open ${__value.raw} in Workloads",
+          "url": "/d/team-workloads?var-cluster=${__data.fields.Cluster}&var-namespace=${__data.fields.Namespace}&var-pod=${__value.raw}&${__url_time_range}"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Namespace"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 150
+       },
+       {
+        "id": "links",
+        "value": [
+         {
+          "title": "Open ${__value.raw} in Workloads",
+          "url": "/d/team-workloads?var-cluster=${__data.fields.Cluster}&var-namespace=${__value.raw}&${__url_time_range}"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Node"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 150
+       },
+       {
+        "id": "custom.cellOptions",
+        "value": {
+         "type": "auto",
+         "wrapText": false
+        }
+       },
+       {
+        "id": "mappings",
+        "value": [
+         {
+          "type": "regex",
+          "options": {
+           "pattern": "^(ip-[0-9-]+)\\..*$",
+           "result": {
+            "text": "$1",
+            "index": 0
+           }
+          }
+         }
+        ]
+       },
+       {
+        "id": "links",
+        "value": [
+         {
+          "title": "Show only ${__value.raw}",
+          "url": "/d/admin-nodes?${clusters:queryparam}&var-node=${__value.raw}&${__url_time_range}"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Cluster"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 150
+       },
+       {
+        "id": "links",
+        "value": [
+         {
+          "title": "Open cluster ${__value.raw}",
+          "url": "/d/admin-cluster?var-cluster=${__value.raw}&${__url_time_range}"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Total"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "Bps"
+       },
+       {
+        "id": "decimals",
+        "value": 1
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Read"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "Bps"
+       },
+       {
+        "id": "decimals",
+        "value": 1
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Write"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "Bps"
+       },
+       {
+        "id": "decimals",
+        "value": 1
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "showHeader": true,
+    "cellHeight": "sm",
+    "footer": {
+     "show": false
+    }
+   },
+   "transformations": [
+    {
+     "id": "merge",
+     "options": {}
+    },
+    {
+     "id": "filterByValue",
+     "options": {
+      "type": "include",
+      "match": "any",
+      "filters": [
+       {
+        "fieldName": "Value #A",
+        "config": {
+         "id": "isNotNull",
+         "options": {}
+        }
+       }
+      ]
+     }
+    },
+    {
+     "id": "sortBy",
+     "options": {
+      "sort": [
+       {
+        "field": "Value #A",
+        "desc": true
+       }
+      ]
+     }
+    },
+    {
+     "id": "organize",
+     "options": {
+      "excludeByName": {
+       "Time": true
+      },
+      "indexByName": {
+       "pod": 0,
+       "namespace": 1,
+       "node": 2,
+       "cluster": 3,
+       "Value #A": 4,
+       "Value #B": 5,
+       "Value #C": 6
+      },
+      "renameByName": {
+       "pod": "Pod",
+       "namespace": "Namespace",
+       "node": "Node",
+       "cluster": "Cluster",
+       "Value #A": "Total",
+       "Value #B": "Read",
+       "Value #C": "Write"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": 14,
+   "type": "row",
+   "title": "Events and logs",
+   "collapsed": false,
+   "gridPos": {
+    "h": 1,
+    "w": 24,
+    "x": 0,
+    "y": 64
+   },
+   "panels": []
+  },
+  {
+   "id": 15,
+   "type": "logs",
+   "title": "Node warning events",
+   "description": "What Kubernetes reports about the nodes themselves: NotReady, reboots, evictions, no disk space.",
+   "datasource": {
+    "type": "loki",
+    "uid": "${ds_logs}"
+   },
+   "gridPos": {
+    "h": 7,
+    "w": 24,
+    "x": 0,
+    "y": 65
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "loki",
+      "uid": "${ds_logs}"
+     },
+     "expr": "{cluster=~\"$clusters\",job=\"integrations/kubernetes/eventhandler\",level=\"Warning\"} | logfmt kind, msg | kind=\"Node\" | name=~\"$node\" | line_format `{{.cluster}} | {{.reason}} | {{.name}} | {{.msg}}`",
+     "maxLines": 200
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "noValue": "No events"
+    },
+    "overrides": []
+   },
+   "options": {
+    "showTime": true,
+    "wrapLogMessage": true,
+    "sortOrder": "Descending",
+    "enableLogDetails": true,
+    "dedupStrategy": "none",
+    "showLabels": false,
+    "showCommonLabels": false,
+    "prettifyLogMessage": false
+   }
+  },
+  {
+   "id": 16,
+   "type": "logs",
+   "title": "Node logs: errors and warnings",
+   "description": "System log of the nodes: kubelet, containerd and the kernel.",
+   "datasource": {
+    "type": "loki",
+    "uid": "${ds_logs}"
+   },
+   "gridPos": {
+    "h": 10,
+    "w": 24,
+    "x": 0,
+    "y": 72
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "loki",
+      "uid": "${ds_logs}"
+     },
+     "expr": "{cluster=~\"$clusters\",job=\"integrations/kubernetes/journal\",instance=~\"$node\",level=~\"(?i)err.*|warn.*|crit.*|fatal|alert|emerg.*\"} | line_format `{{.instance}} | {{.unit}} | {{__line__}}`",
+     "maxLines": 200
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "noValue": "No errors or warnings"
+    },
+    "overrides": []
+   },
+   "options": {
+    "showTime": true,
+    "wrapLogMessage": true,
+    "sortOrder": "Descending",
+    "enableLogDetails": true,
+    "dedupStrategy": "none",
+    "showLabels": false,
+    "showCommonLabels": false,
+    "prettifyLogMessage": false
+   }
+  }
+ ]
+}

@@ -22,9 +22,9 @@ service:
 resources:
   requests:
     cpu: 50m
-    memory: 256Mi
+    memory: 512Mi
   limits:
-    memory: 400Mi
+    memory: 1Gi # 620Mi with the dashboards open
 
 # Gateways need basic auth; password comes from the same secret as the gateways
 envValueFrom:
@@ -32,6 +32,23 @@ envValueFrom:
     secretKeyRef:
       name: lgtm-gateway-auth
       key: password
+
+# The files are in ../dashboards. Read-only in Grafana: change them in git, or "Save as" a copy.
+dashboardProviders:
+  dashboardproviders.yaml:
+    apiVersion: 1
+    providers:
+      - name: kubernetes
+        orgId: 1
+        folder: Kubernetes
+        type: file
+        disableDeletion: true
+        editable: false
+        options:
+          path: /var/lib/grafana/dashboards/kubernetes
+
+dashboardsConfigMaps:
+  kubernetes: grafana-dashboards # made by configMapGenerator in ../kustomization.yaml
 
 datasources:
   datasources.yaml:
@@ -48,9 +65,12 @@ datasources:
         basicAuthUser: alloy
         secureJsonData:
           basicAuthPassword: $LGTM_GATEWAY_PASSWORD
+          # 0 = don't split each query into parts: with one querier that only fills Mimir's queue (429 errors)
+          httpHeaderValue1: "0"
         jsonData:
           prometheusType: Mimir
-          timeInterval: 30s
+          timeInterval: 60s # same as scrapeInterval in infrastructure/k8s-monitoring
+          httpHeaderName1: Sharding-Control
 
       - name: Loki
         uid: loki

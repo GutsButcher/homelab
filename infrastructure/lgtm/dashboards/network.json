@@ -1,0 +1,3230 @@
+{
+ "uid": "admin-network",
+ "title": "Network",
+ "description": "Network traffic by cluster, node, namespace and pod, traffic with the outside, dropped and resent packets.",
+ "tags": [
+  "admin"
+ ],
+ "editable": false,
+ "timezone": "browser",
+ "schemaVersion": 39,
+ "time": {
+  "from": "now-3h",
+  "to": "now"
+ },
+ "refresh": "1m",
+ "graphTooltip": 1,
+ "links": [
+  {
+   "title": "All Clusters",
+   "type": "link",
+   "icon": "dashboard",
+   "url": "/d/admin-fleet",
+   "keepTime": true,
+   "includeVars": false,
+   "targetBlank": false,
+   "tooltip": ""
+  },
+  {
+   "title": "Cluster Details",
+   "type": "link",
+   "icon": "dashboard",
+   "url": "/d/admin-cluster",
+   "keepTime": true,
+   "includeVars": false,
+   "targetBlank": false,
+   "tooltip": ""
+  },
+  {
+   "title": "Nodes",
+   "type": "link",
+   "icon": "dashboard",
+   "url": "/d/admin-nodes?${clusters:queryparam}",
+   "keepTime": true,
+   "includeVars": false,
+   "targetBlank": false,
+   "tooltip": ""
+  },
+  {
+   "title": "Resources",
+   "type": "link",
+   "icon": "dashboard",
+   "url": "/d/admin-resources?${clusters:queryparam}",
+   "keepTime": true,
+   "includeVars": false,
+   "targetBlank": false,
+   "tooltip": ""
+  },
+  {
+   "title": "Volumes",
+   "type": "link",
+   "icon": "dashboard",
+   "url": "/d/admin-volumes?${clusters:queryparam}",
+   "keepTime": true,
+   "includeVars": false,
+   "targetBlank": false,
+   "tooltip": ""
+  },
+  {
+   "title": "Requests",
+   "type": "link",
+   "icon": "dashboard",
+   "url": "/d/admin-requests?var-clusters=${clusters}",
+   "keepTime": true,
+   "includeVars": false,
+   "targetBlank": false,
+   "tooltip": ""
+  },
+  {
+   "title": "Control Plane",
+   "type": "link",
+   "icon": "dashboard",
+   "url": "/d/admin-control-plane",
+   "keepTime": true,
+   "includeVars": false,
+   "targetBlank": false,
+   "tooltip": ""
+  },
+  {
+   "title": "Workloads",
+   "type": "link",
+   "icon": "dashboard",
+   "url": "/d/team-workloads",
+   "keepTime": true,
+   "includeVars": false,
+   "targetBlank": false,
+   "tooltip": ""
+  }
+ ],
+ "annotations": {
+  "list": []
+ },
+ "templating": {
+  "list": [
+   {
+    "name": "ds_metrics",
+    "type": "datasource",
+    "query": "prometheus",
+    "hide": 2,
+    "current": {}
+   },
+   {
+    "name": "ds_logs",
+    "type": "datasource",
+    "query": "loki",
+    "hide": 2,
+    "current": {}
+   },
+   {
+    "name": "clusters",
+    "label": "Cluster",
+    "type": "query",
+    "datasource": {
+     "type": "prometheus",
+     "uid": "${ds_metrics}"
+    },
+    "query": {
+     "query": "query_result(count by (cluster) (last_over_time(kube_node_info[24h])))",
+     "refId": "V"
+    },
+    "definition": "query_result(count by (cluster) (last_over_time(kube_node_info[24h])))",
+    "refresh": 2,
+    "regex": "/cluster=\"([^\"]+)\"/",
+    "multi": true,
+    "includeAll": true,
+    "sort": 1,
+    "hide": 0,
+    "current": {
+     "text": [
+      "All"
+     ],
+     "value": [
+      "$__all"
+     ]
+    },
+    "allValue": ".+"
+   },
+   {
+    "name": "ns",
+    "label": "Namespace",
+    "type": "query",
+    "datasource": {
+     "type": "prometheus",
+     "uid": "${ds_metrics}"
+    },
+    "query": {
+     "query": "label_values(kube_pod_info{cluster=~\"$clusters\"}, namespace)",
+     "refId": "V"
+    },
+    "definition": "label_values(kube_pod_info{cluster=~\"$clusters\"}, namespace)",
+    "refresh": 2,
+    "regex": "",
+    "multi": true,
+    "includeAll": true,
+    "sort": 1,
+    "hide": 0,
+    "current": {
+     "text": [
+      "All"
+     ],
+     "value": [
+      "$__all"
+     ]
+    },
+    "allValue": ".*"
+   },
+   {
+    "name": "ip",
+    "label": "Remote IP",
+    "type": "query",
+    "datasource": {
+     "type": "prometheus",
+     "uid": "${ds_metrics}"
+    },
+    "query": {
+     "query": "label_values(beyla_network_flow_bytes_total{cluster=~\"$clusters\"}, remote_ip)",
+     "refId": "V"
+    },
+    "definition": "label_values(beyla_network_flow_bytes_total{cluster=~\"$clusters\"}, remote_ip)",
+    "refresh": 2,
+    "regex": "",
+    "multi": true,
+    "includeAll": true,
+    "sort": 1,
+    "hide": 0,
+    "current": {
+     "text": [
+      "All"
+     ],
+     "value": [
+      "$__all"
+     ]
+    },
+    "allValue": ".*"
+   }
+  ]
+ },
+ "panels": [
+  {
+   "id": 1,
+   "type": "stat",
+   "title": "Summary",
+   "description": "Inbound = into the nodes, outbound = out of the nodes. This is all traffic: between nodes, with the home network and with the internet. The section below shows only the outside part. Totals are for the selected time range. Dropped = packets in the last hour; a few are normal, many mean a limit was reached. Resent = share of TCP packets that had to be sent again; over 1% points to a bad connection.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${ds_metrics}"
+   },
+   "gridPos": {
+    "h": 4,
+    "w": 24,
+    "x": 0,
+    "y": 0
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "(sum(8 * sum by (cluster, instance) (rate(node_network_receive_bytes_total{cluster=~\"$clusters\",device=~\"en.*|eth.*\"}[$__rate_interval])))) or vector(NaN)",
+     "instant": true,
+     "range": false,
+     "format": "time_series",
+     "legendFormat": "Inbound"
+    },
+    {
+     "refId": "B",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "(sum(8 * sum by (cluster, instance) (rate(node_network_transmit_bytes_total{cluster=~\"$clusters\",device=~\"en.*|eth.*\"}[$__rate_interval])))) or vector(NaN)",
+     "instant": true,
+     "range": false,
+     "format": "time_series",
+     "legendFormat": "Outbound"
+    },
+    {
+     "refId": "C",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "(sum(increase(node_network_receive_bytes_total{cluster=~\"$clusters\",device=~\"en.*|eth.*\"}[$__range]))) or vector(NaN)",
+     "instant": true,
+     "range": false,
+     "format": "time_series",
+     "legendFormat": "Total inbound"
+    },
+    {
+     "refId": "D",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "(sum(increase(node_network_transmit_bytes_total{cluster=~\"$clusters\",device=~\"en.*|eth.*\"}[$__range]))) or vector(NaN)",
+     "instant": true,
+     "range": false,
+     "format": "time_series",
+     "legendFormat": "Total outbound"
+    },
+    {
+     "refId": "E",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "(sum(sum by (cluster) (increase(node_network_receive_drop_total{cluster=~\"$clusters\",device=~\"en.*|eth.*\"}[1h])) + sum by (cluster) (increase(node_network_transmit_drop_total{cluster=~\"$clusters\",device=~\"en.*|eth.*\"}[1h])))) or vector(NaN)",
+     "instant": true,
+     "range": false,
+     "format": "time_series",
+     "legendFormat": "Dropped by nodes (1h)"
+    },
+    {
+     "refId": "F",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "(sum(sum by (cluster) (sum by (cluster, namespace, pod) (increase(container_network_receive_packets_dropped_total{cluster=~\"$clusters\",namespace=~\"$ns\"}[1h])) unless on (cluster, namespace, pod) max by (cluster, namespace, pod) (max_over_time(kube_pod_info{cluster=~\"$clusters\",namespace=~\"$ns\",host_network=\"true\"}[1h]))) + sum by (cluster) (sum by (cluster, namespace, pod) (increase(container_network_transmit_packets_dropped_total{cluster=~\"$clusters\",namespace=~\"$ns\"}[1h])) unless on (cluster, namespace, pod) max by (cluster, namespace, pod) (max_over_time(kube_pod_info{cluster=~\"$clusters\",namespace=~\"$ns\",host_network=\"true\"}[1h]))))) or vector(NaN)",
+     "instant": true,
+     "range": false,
+     "format": "time_series",
+     "legendFormat": "Dropped by pods (1h)"
+    },
+    {
+     "refId": "G",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "(sum(increase((node_netstat_Tcp_RetransSegs{cluster=~\"$clusters\"} + 0)[1h:1m])) / (sum(increase((node_netstat_Tcp_OutSegs{cluster=~\"$clusters\"} + 0)[1h:1m])) > 0)) or vector(NaN)",
+     "instant": true,
+     "range": false,
+     "format": "time_series",
+     "legendFormat": "Resent packets (1h)"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "mappings": [
+      {
+       "type": "special",
+       "options": {
+        "match": "null+nan",
+        "result": {
+         "text": "No data",
+         "color": "#5a6069",
+         "index": 0
+        }
+       }
+      }
+     ],
+     "unit": "none",
+     "decimals": 0,
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       }
+      ]
+     },
+     "color": {
+      "mode": "thresholds"
+     },
+     "noValue": "No data"
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Inbound"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "blue"
+        }
+       },
+       {
+        "id": "unit",
+        "value": "bps"
+       },
+       {
+        "id": "decimals",
+        "value": 1
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Outbound"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "blue"
+        }
+       },
+       {
+        "id": "unit",
+        "value": "bps"
+       },
+       {
+        "id": "decimals",
+        "value": 1
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Total inbound"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "blue"
+        }
+       },
+       {
+        "id": "unit",
+        "value": "bytes"
+       },
+       {
+        "id": "decimals",
+        "value": 1
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Total outbound"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "blue"
+        }
+       },
+       {
+        "id": "unit",
+        "value": "bytes"
+       },
+       {
+        "id": "decimals",
+        "value": 1
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Dropped by nodes (1h)"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "thresholds"
+        }
+       },
+       {
+        "id": "thresholds",
+        "value": {
+         "mode": "absolute",
+         "steps": [
+          {
+           "color": "green",
+           "value": null
+          },
+          {
+           "color": "orange",
+           "value": 100
+          },
+          {
+           "color": "red",
+           "value": 10000
+          }
+         ]
+        }
+       },
+       {
+        "id": "unit",
+        "value": "none"
+       },
+       {
+        "id": "decimals",
+        "value": 0
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Dropped by pods (1h)"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "thresholds"
+        }
+       },
+       {
+        "id": "thresholds",
+        "value": {
+         "mode": "absolute",
+         "steps": [
+          {
+           "color": "green",
+           "value": null
+          },
+          {
+           "color": "orange",
+           "value": 100
+          },
+          {
+           "color": "red",
+           "value": 10000
+          }
+         ]
+        }
+       },
+       {
+        "id": "unit",
+        "value": "none"
+       },
+       {
+        "id": "decimals",
+        "value": 0
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Resent packets (1h)"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "thresholds"
+        }
+       },
+       {
+        "id": "thresholds",
+        "value": {
+         "mode": "absolute",
+         "steps": [
+          {
+           "color": "green",
+           "value": null
+          },
+          {
+           "color": "orange",
+           "value": 0.01
+          },
+          {
+           "color": "red",
+           "value": 0.05
+          }
+         ]
+        }
+       },
+       {
+        "id": "unit",
+        "value": "percentunit"
+       },
+       {
+        "id": "decimals",
+        "value": 2
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "colorMode": "background",
+    "graphMode": "none",
+    "justifyMode": "center",
+    "orientation": "vertical",
+    "textMode": "value_and_name",
+    "wideLayout": false,
+    "text": {
+     "titleSize": 12
+    }
+   }
+  },
+  {
+   "id": 2,
+   "type": "timeseries",
+   "title": "Inbound by cluster",
+   "description": "All nodes of the cluster together.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${ds_metrics}"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 0,
+    "y": 4
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "8 * sum by (cluster) (rate(node_network_receive_bytes_total{cluster=~\"$clusters\",device=~\"en.*|eth.*\"}[$__rate_interval]))",
+     "legendFormat": "{{cluster}}"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "bps",
+     "min": 0,
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "lineWidth": 2,
+      "fillOpacity": 0,
+      "showPoints": "never",
+      "spanNulls": 180000,
+      "axisSoftMin": 0
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "showLegend": true,
+     "displayMode": "list",
+     "placement": "bottom",
+     "calcs": []
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc",
+     "hideZeros": false
+    }
+   }
+  },
+  {
+   "id": 3,
+   "type": "timeseries",
+   "title": "Outbound by cluster",
+   "description": "All nodes of the cluster together.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${ds_metrics}"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 12,
+    "y": 4
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "8 * sum by (cluster) (rate(node_network_transmit_bytes_total{cluster=~\"$clusters\",device=~\"en.*|eth.*\"}[$__rate_interval]))",
+     "legendFormat": "{{cluster}}"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "bps",
+     "min": 0,
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "lineWidth": 2,
+      "fillOpacity": 0,
+      "showPoints": "never",
+      "spanNulls": 180000,
+      "axisSoftMin": 0
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "showLegend": true,
+     "displayMode": "list",
+     "placement": "bottom",
+     "calcs": []
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc",
+     "hideZeros": false
+    }
+   }
+  },
+  {
+   "id": 4,
+   "type": "row",
+   "title": "Traffic with the outside of the cluster (servers and pods)",
+   "collapsed": false,
+   "gridPos": {
+    "h": 1,
+    "w": 24,
+    "x": 0,
+    "y": 12
+   },
+   "panels": []
+  },
+  {
+   "id": 16,
+   "type": "table",
+   "title": "Servers: data sent and received",
+   "description": "Totals for the selected time range, counted on the address of the server itself: its own processes, pods on the host network, and pod traffic that leaves through the server address (NAT), which is how pods normally reach the internet. Pod traffic to private addresses that keeps the pod address is only in the pod tables. The namespace filter does not apply here.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${ds_metrics}"
+   },
+   "gridPos": {
+    "h": 7,
+    "w": 24,
+    "x": 0,
+    "y": 13
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "sum by (cluster, instance) (sum_over_time(((beyla_network_flow_bytes_total{cluster=~\"$clusters\",seen_as=~\"Node\",direction=\"outbound\",remote=\"internet\",remote_ip=~\"$ip\"} - beyla_network_flow_bytes_total{cluster=~\"$clusters\",seen_as=~\"Node\",direction=\"outbound\",remote=\"internet\",remote_ip=~\"$ip\"} offset 1m) >= 0 or beyla_network_flow_bytes_total{cluster=~\"$clusters\",seen_as=~\"Node\",direction=\"outbound\",remote=\"internet\",remote_ip=~\"$ip\"} + 0)[$__range:1m]))",
+     "instant": true,
+     "range": false,
+     "format": "table"
+    },
+    {
+     "refId": "B",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "sum by (cluster, instance) (sum_over_time(((beyla_network_flow_bytes_total{cluster=~\"$clusters\",seen_as=~\"Node\",direction=\"inbound\",remote=\"internet\",remote_ip=~\"$ip\"} - beyla_network_flow_bytes_total{cluster=~\"$clusters\",seen_as=~\"Node\",direction=\"inbound\",remote=\"internet\",remote_ip=~\"$ip\"} offset 1m) >= 0 or beyla_network_flow_bytes_total{cluster=~\"$clusters\",seen_as=~\"Node\",direction=\"inbound\",remote=\"internet\",remote_ip=~\"$ip\"} + 0)[$__range:1m]))",
+     "instant": true,
+     "range": false,
+     "format": "table"
+    },
+    {
+     "refId": "C",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "sum by (cluster, instance) (sum_over_time(((beyla_network_flow_bytes_total{cluster=~\"$clusters\",seen_as=~\"Node\",direction=\"outbound\",remote=\"private\",remote_ip=~\"$ip\"} - beyla_network_flow_bytes_total{cluster=~\"$clusters\",seen_as=~\"Node\",direction=\"outbound\",remote=\"private\",remote_ip=~\"$ip\"} offset 1m) >= 0 or beyla_network_flow_bytes_total{cluster=~\"$clusters\",seen_as=~\"Node\",direction=\"outbound\",remote=\"private\",remote_ip=~\"$ip\"} + 0)[$__range:1m]))",
+     "instant": true,
+     "range": false,
+     "format": "table"
+    },
+    {
+     "refId": "D",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "sum by (cluster, instance) (sum_over_time(((beyla_network_flow_bytes_total{cluster=~\"$clusters\",seen_as=~\"Node\",direction=\"inbound\",remote=\"private\",remote_ip=~\"$ip\"} - beyla_network_flow_bytes_total{cluster=~\"$clusters\",seen_as=~\"Node\",direction=\"inbound\",remote=\"private\",remote_ip=~\"$ip\"} offset 1m) >= 0 or beyla_network_flow_bytes_total{cluster=~\"$clusters\",seen_as=~\"Node\",direction=\"inbound\",remote=\"private\",remote_ip=~\"$ip\"} + 0)[$__range:1m]))",
+     "instant": true,
+     "range": false,
+     "format": "table"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "align": "left",
+      "filterable": false,
+      "minWidth": 62,
+      "wrapHeaderText": true,
+      "cellOptions": {
+       "type": "auto",
+       "wrapText": true
+      }
+     },
+     "noValue": "-"
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byRegexp",
+       "options": "/.*/"
+      },
+      "properties": [
+       {
+        "id": "filterable",
+        "value": false
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Cluster"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 150
+       },
+       {
+        "id": "links",
+        "value": [
+         {
+          "title": "Open cluster ${__value.raw}",
+          "url": "/d/admin-cluster?var-cluster=${__value.raw}&${__url_time_range}"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Node"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 300
+       },
+       {
+        "id": "custom.cellOptions",
+        "value": {
+         "type": "auto",
+         "wrapText": false
+        }
+       },
+       {
+        "id": "mappings",
+        "value": [
+         {
+          "type": "regex",
+          "options": {
+           "pattern": "^(ip-[0-9-]+)\\..*$",
+           "result": {
+            "text": "$1",
+            "index": 0
+           }
+          }
+         }
+        ]
+       },
+       {
+        "id": "links",
+        "value": [
+         {
+          "title": "Open ${__value.raw}",
+          "url": "/d/admin-cluster?var-cluster=${__data.fields.Cluster}&var-node=${__value.raw}&${__url_time_range}"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Sent to internet"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "bytes"
+       },
+       {
+        "id": "decimals",
+        "value": 1
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Received from internet"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "bytes"
+       },
+       {
+        "id": "decimals",
+        "value": 1
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Sent to private"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "bytes"
+       },
+       {
+        "id": "decimals",
+        "value": 1
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Received from private"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "bytes"
+       },
+       {
+        "id": "decimals",
+        "value": 1
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "showHeader": true,
+    "cellHeight": "sm",
+    "footer": {
+     "show": false
+    }
+   },
+   "transformations": [
+    {
+     "id": "merge",
+     "options": {}
+    },
+    {
+     "id": "sortBy",
+     "options": {
+      "sort": [
+       {
+        "field": "Value #A",
+        "desc": true
+       }
+      ]
+     }
+    },
+    {
+     "id": "organize",
+     "options": {
+      "excludeByName": {
+       "Time": true
+      },
+      "indexByName": {
+       "instance": 0,
+       "cluster": 1,
+       "Value #A": 2,
+       "Value #B": 3,
+       "Value #C": 4,
+       "Value #D": 5
+      },
+      "renameByName": {
+       "instance": "Node",
+       "cluster": "Cluster",
+       "Value #A": "Sent to internet",
+       "Value #B": "Received from internet",
+       "Value #C": "Sent to private",
+       "Value #D": "Received from private"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": 17,
+   "type": "table",
+   "title": "Remote IP addresses: who sent how much to whom (top 200 by data sent)",
+   "description": "One line per pair of addresses, totals for the selected time range. To investigate an address, choose it in the Remote IP filter and set the time range to the incident. Seen as Pod = the address of the pod. Seen as Node = the address of the server: its own processes, and pod traffic after NAT. The same internet transfer of a pod is therefore on two lines, Pod and Node: do not add them. Sizes include network overhead, a few percent. For more than a day, choose the cluster or the address first, or the query gets slow.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${ds_metrics}"
+   },
+   "gridPos": {
+    "h": 12,
+    "w": 24,
+    "x": 0,
+    "y": 20
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "topk(200, sum by (cluster, instance, seen_as, namespace, workload, local_ip, remote, remote_ip) (sum_over_time(((beyla_network_flow_bytes_total{cluster=~\"$clusters\",namespace=~\"$ns\",seen_as=~\"Pod|Node\",direction=\"outbound\",remote_ip=~\"$ip\"} - beyla_network_flow_bytes_total{cluster=~\"$clusters\",namespace=~\"$ns\",seen_as=~\"Pod|Node\",direction=\"outbound\",remote_ip=~\"$ip\"} offset 1m) >= 0 or beyla_network_flow_bytes_total{cluster=~\"$clusters\",namespace=~\"$ns\",seen_as=~\"Pod|Node\",direction=\"outbound\",remote_ip=~\"$ip\"} + 0)[$__range:1m])))",
+     "instant": true,
+     "range": false,
+     "format": "table"
+    },
+    {
+     "refId": "B",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "sum by (cluster, instance, seen_as, namespace, workload, local_ip, remote, remote_ip) (sum_over_time(((beyla_network_flow_bytes_total{cluster=~\"$clusters\",namespace=~\"$ns\",seen_as=~\"Pod|Node\",direction=\"inbound\",remote_ip=~\"$ip\"} - beyla_network_flow_bytes_total{cluster=~\"$clusters\",namespace=~\"$ns\",seen_as=~\"Pod|Node\",direction=\"inbound\",remote_ip=~\"$ip\"} offset 1m) >= 0 or beyla_network_flow_bytes_total{cluster=~\"$clusters\",namespace=~\"$ns\",seen_as=~\"Pod|Node\",direction=\"inbound\",remote_ip=~\"$ip\"} + 0)[$__range:1m])) and on (cluster, instance, seen_as, namespace, workload, local_ip, remote, remote_ip) topk(200, sum by (cluster, instance, seen_as, namespace, workload, local_ip, remote, remote_ip) (sum_over_time(((beyla_network_flow_bytes_total{cluster=~\"$clusters\",namespace=~\"$ns\",seen_as=~\"Pod|Node\",direction=\"outbound\",remote_ip=~\"$ip\"} - beyla_network_flow_bytes_total{cluster=~\"$clusters\",namespace=~\"$ns\",seen_as=~\"Pod|Node\",direction=\"outbound\",remote_ip=~\"$ip\"} offset 1m) >= 0 or beyla_network_flow_bytes_total{cluster=~\"$clusters\",namespace=~\"$ns\",seen_as=~\"Pod|Node\",direction=\"outbound\",remote_ip=~\"$ip\"} + 0)[$__range:1m])))",
+     "instant": true,
+     "range": false,
+     "format": "table"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "align": "left",
+      "filterable": false,
+      "minWidth": 62,
+      "wrapHeaderText": true,
+      "cellOptions": {
+       "type": "auto",
+       "wrapText": true
+      }
+     },
+     "noValue": "-"
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byRegexp",
+       "options": "/.*/"
+      },
+      "properties": [
+       {
+        "id": "filterable",
+        "value": false
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Cluster"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 150
+       },
+       {
+        "id": "links",
+        "value": [
+         {
+          "title": "Open cluster ${__value.raw}",
+          "url": "/d/admin-cluster?var-cluster=${__value.raw}&${__url_time_range}"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Node"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 190
+       },
+       {
+        "id": "custom.cellOptions",
+        "value": {
+         "type": "auto",
+         "wrapText": false
+        }
+       },
+       {
+        "id": "mappings",
+        "value": [
+         {
+          "type": "regex",
+          "options": {
+           "pattern": "^(ip-[0-9-]+)\\..*$",
+           "result": {
+            "text": "$1",
+            "index": 0
+           }
+          }
+         }
+        ]
+       },
+       {
+        "id": "links",
+        "value": [
+         {
+          "title": "Open ${__value.raw}",
+          "url": "/d/admin-cluster?var-cluster=${__data.fields.Cluster}&var-node=${__value.raw}&${__url_time_range}"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Sent"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "bytes"
+       },
+       {
+        "id": "decimals",
+        "value": 1
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Received"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "bytes"
+       },
+       {
+        "id": "decimals",
+        "value": 1
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Remote IP"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 150
+       },
+       {
+        "id": "links",
+        "value": [
+         {
+          "title": "Show only ${__value.raw}",
+          "url": "/d/admin-network?${clusters:queryparam}&${ns:queryparam}&var-ip=${__value.raw}&${__url_time_range}"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Workload"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 210
+       },
+       {
+        "id": "custom.cellOptions",
+        "value": {
+         "type": "auto",
+         "wrapText": false
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "showHeader": true,
+    "cellHeight": "sm",
+    "footer": {
+     "show": false
+    }
+   },
+   "transformations": [
+    {
+     "id": "merge",
+     "options": {}
+    },
+    {
+     "id": "sortBy",
+     "options": {
+      "sort": [
+       {
+        "field": "Value #A",
+        "desc": true
+       }
+      ]
+     }
+    },
+    {
+     "id": "organize",
+     "options": {
+      "excludeByName": {
+       "Time": true
+      },
+      "indexByName": {
+       "remote_ip": 0,
+       "remote": 1,
+       "Value #A": 2,
+       "Value #B": 3,
+       "seen_as": 4,
+       "workload": 5,
+       "namespace": 6,
+       "local_ip": 7,
+       "instance": 8,
+       "cluster": 9
+      },
+      "renameByName": {
+       "remote_ip": "Remote IP",
+       "remote": "Network",
+       "Value #A": "Sent",
+       "Value #B": "Received",
+       "seen_as": "Seen as",
+       "workload": "Workload",
+       "namespace": "Namespace",
+       "local_ip": "Local IP",
+       "instance": "Node",
+       "cluster": "Cluster"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": 5,
+   "type": "stat",
+   "title": "Outside traffic of pods",
+   "description": "Only traffic between a pod and something outside its cluster. Internet = public addresses. Private = other private addresses, such as the home network and the Kubernetes API. Visitors of the public sites come in through the tunnel, so they show up as traffic of newt, not one by one. Traffic of the servers themselves (image pulls, processes outside pods) is in the tables below. Measured by Beyla (alloy-beyla in infrastructure/k8s-monitoring).",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${ds_metrics}"
+   },
+   "gridPos": {
+    "h": 4,
+    "w": 24,
+    "x": 0,
+    "y": 32
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "(sum(sum_over_time(((beyla_network_flow_bytes_total{cluster=~\"$clusters\",namespace=~\"$ns\",seen_as=~\"Pod\",direction=\"inbound\",remote=\"internet\",remote_ip=~\"$ip\"} - beyla_network_flow_bytes_total{cluster=~\"$clusters\",namespace=~\"$ns\",seen_as=~\"Pod\",direction=\"inbound\",remote=\"internet\",remote_ip=~\"$ip\"} offset 1m) >= 0 or beyla_network_flow_bytes_total{cluster=~\"$clusters\",namespace=~\"$ns\",seen_as=~\"Pod\",direction=\"inbound\",remote=\"internet\",remote_ip=~\"$ip\"} + 0)[$__rate_interval:1m]) * 8000 / $__rate_interval_ms)) or vector(NaN)",
+     "instant": true,
+     "range": false,
+     "format": "time_series",
+     "legendFormat": "Internet inbound"
+    },
+    {
+     "refId": "B",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "(sum(sum_over_time(((beyla_network_flow_bytes_total{cluster=~\"$clusters\",namespace=~\"$ns\",seen_as=~\"Pod\",direction=\"outbound\",remote=\"internet\",remote_ip=~\"$ip\"} - beyla_network_flow_bytes_total{cluster=~\"$clusters\",namespace=~\"$ns\",seen_as=~\"Pod\",direction=\"outbound\",remote=\"internet\",remote_ip=~\"$ip\"} offset 1m) >= 0 or beyla_network_flow_bytes_total{cluster=~\"$clusters\",namespace=~\"$ns\",seen_as=~\"Pod\",direction=\"outbound\",remote=\"internet\",remote_ip=~\"$ip\"} + 0)[$__rate_interval:1m]) * 8000 / $__rate_interval_ms)) or vector(NaN)",
+     "instant": true,
+     "range": false,
+     "format": "time_series",
+     "legendFormat": "Internet outbound"
+    },
+    {
+     "refId": "C",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "(sum(sum_over_time(((beyla_network_flow_bytes_total{cluster=~\"$clusters\",namespace=~\"$ns\",seen_as=~\"Pod\",direction=\"inbound\",remote=\"private\",remote_ip=~\"$ip\"} - beyla_network_flow_bytes_total{cluster=~\"$clusters\",namespace=~\"$ns\",seen_as=~\"Pod\",direction=\"inbound\",remote=\"private\",remote_ip=~\"$ip\"} offset 1m) >= 0 or beyla_network_flow_bytes_total{cluster=~\"$clusters\",namespace=~\"$ns\",seen_as=~\"Pod\",direction=\"inbound\",remote=\"private\",remote_ip=~\"$ip\"} + 0)[$__rate_interval:1m]) * 8000 / $__rate_interval_ms)) or vector(NaN)",
+     "instant": true,
+     "range": false,
+     "format": "time_series",
+     "legendFormat": "Private inbound"
+    },
+    {
+     "refId": "D",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "(sum(sum_over_time(((beyla_network_flow_bytes_total{cluster=~\"$clusters\",namespace=~\"$ns\",seen_as=~\"Pod\",direction=\"outbound\",remote=\"private\",remote_ip=~\"$ip\"} - beyla_network_flow_bytes_total{cluster=~\"$clusters\",namespace=~\"$ns\",seen_as=~\"Pod\",direction=\"outbound\",remote=\"private\",remote_ip=~\"$ip\"} offset 1m) >= 0 or beyla_network_flow_bytes_total{cluster=~\"$clusters\",namespace=~\"$ns\",seen_as=~\"Pod\",direction=\"outbound\",remote=\"private\",remote_ip=~\"$ip\"} + 0)[$__rate_interval:1m]) * 8000 / $__rate_interval_ms)) or vector(NaN)",
+     "instant": true,
+     "range": false,
+     "format": "time_series",
+     "legendFormat": "Private outbound"
+    },
+    {
+     "refId": "E",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "(sum(sum_over_time(((beyla_network_flow_bytes_total{cluster=~\"$clusters\",namespace=~\"$ns\",seen_as=~\"Pod\",direction=\"inbound\",remote=\"internet\",remote_ip=~\"$ip\"} - beyla_network_flow_bytes_total{cluster=~\"$clusters\",namespace=~\"$ns\",seen_as=~\"Pod\",direction=\"inbound\",remote=\"internet\",remote_ip=~\"$ip\"} offset 1m) >= 0 or beyla_network_flow_bytes_total{cluster=~\"$clusters\",namespace=~\"$ns\",seen_as=~\"Pod\",direction=\"inbound\",remote=\"internet\",remote_ip=~\"$ip\"} + 0)[$__range:1m]))) or vector(NaN)",
+     "instant": true,
+     "range": false,
+     "format": "time_series",
+     "legendFormat": "Total from internet"
+    },
+    {
+     "refId": "F",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "(sum(sum_over_time(((beyla_network_flow_bytes_total{cluster=~\"$clusters\",namespace=~\"$ns\",seen_as=~\"Pod\",direction=\"outbound\",remote=\"internet\",remote_ip=~\"$ip\"} - beyla_network_flow_bytes_total{cluster=~\"$clusters\",namespace=~\"$ns\",seen_as=~\"Pod\",direction=\"outbound\",remote=\"internet\",remote_ip=~\"$ip\"} offset 1m) >= 0 or beyla_network_flow_bytes_total{cluster=~\"$clusters\",namespace=~\"$ns\",seen_as=~\"Pod\",direction=\"outbound\",remote=\"internet\",remote_ip=~\"$ip\"} + 0)[$__range:1m]))) or vector(NaN)",
+     "instant": true,
+     "range": false,
+     "format": "time_series",
+     "legendFormat": "Total to internet"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "mappings": [
+      {
+       "type": "special",
+       "options": {
+        "match": "null+nan",
+        "result": {
+         "text": "No data",
+         "color": "#5a6069",
+         "index": 0
+        }
+       }
+      }
+     ],
+     "unit": "none",
+     "decimals": 0,
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       }
+      ]
+     },
+     "color": {
+      "mode": "thresholds"
+     },
+     "noValue": "No data"
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Internet inbound"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "blue"
+        }
+       },
+       {
+        "id": "unit",
+        "value": "bps"
+       },
+       {
+        "id": "decimals",
+        "value": 1
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Internet outbound"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "blue"
+        }
+       },
+       {
+        "id": "unit",
+        "value": "bps"
+       },
+       {
+        "id": "decimals",
+        "value": 1
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Private inbound"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "blue"
+        }
+       },
+       {
+        "id": "unit",
+        "value": "bps"
+       },
+       {
+        "id": "decimals",
+        "value": 1
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Private outbound"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "blue"
+        }
+       },
+       {
+        "id": "unit",
+        "value": "bps"
+       },
+       {
+        "id": "decimals",
+        "value": 1
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Total from internet"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "blue"
+        }
+       },
+       {
+        "id": "unit",
+        "value": "bytes"
+       },
+       {
+        "id": "decimals",
+        "value": 1
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Total to internet"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "blue"
+        }
+       },
+       {
+        "id": "unit",
+        "value": "bytes"
+       },
+       {
+        "id": "decimals",
+        "value": 1
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "colorMode": "background",
+    "graphMode": "none",
+    "justifyMode": "center",
+    "orientation": "vertical",
+    "textMode": "value_and_name",
+    "wideLayout": false,
+    "text": {
+     "titleSize": 12
+    }
+   }
+  },
+  {
+   "id": 6,
+   "type": "timeseries",
+   "title": "From the internet by workload (top 10)",
+   "description": "Data that pods receive from public addresses.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${ds_metrics}"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 0,
+    "y": 36
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "sum by (cluster, namespace, workload) (sum_over_time(((beyla_network_flow_bytes_total{cluster=~\"$clusters\",namespace=~\"$ns\",seen_as=~\"Pod\",direction=\"inbound\",remote=\"internet\",remote_ip=~\"$ip\"} - beyla_network_flow_bytes_total{cluster=~\"$clusters\",namespace=~\"$ns\",seen_as=~\"Pod\",direction=\"inbound\",remote=\"internet\",remote_ip=~\"$ip\"} offset 1m) >= 0 or beyla_network_flow_bytes_total{cluster=~\"$clusters\",namespace=~\"$ns\",seen_as=~\"Pod\",direction=\"inbound\",remote=\"internet\",remote_ip=~\"$ip\"} + 0)[$__rate_interval:1m]) * 8000 / $__rate_interval_ms) and on (cluster, namespace, workload) topk(10, sum by (cluster, namespace, workload) (sum_over_time(((beyla_network_flow_bytes_total{cluster=~\"$clusters\",namespace=~\"$ns\",seen_as=~\"Pod\",direction=\"inbound\",remote=\"internet\",remote_ip=~\"$ip\"} - beyla_network_flow_bytes_total{cluster=~\"$clusters\",namespace=~\"$ns\",seen_as=~\"Pod\",direction=\"inbound\",remote=\"internet\",remote_ip=~\"$ip\"} offset 1m) >= 0 or beyla_network_flow_bytes_total{cluster=~\"$clusters\",namespace=~\"$ns\",seen_as=~\"Pod\",direction=\"inbound\",remote=\"internet\",remote_ip=~\"$ip\"} + 0)[$__range:1m] @ end())))",
+     "legendFormat": "{{namespace}} / {{workload}} ({{cluster}})"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "bps",
+     "min": 0,
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "lineWidth": 2,
+      "fillOpacity": 0,
+      "showPoints": "never",
+      "spanNulls": 180000,
+      "axisSoftMin": 0
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "showLegend": true,
+     "displayMode": "list",
+     "placement": "bottom",
+     "calcs": []
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc",
+     "hideZeros": false
+    }
+   }
+  },
+  {
+   "id": 7,
+   "type": "timeseries",
+   "title": "To the internet by workload (top 10)",
+   "description": "Data that pods send to public addresses. An unexpected name here is worth a look.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${ds_metrics}"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 12,
+    "y": 36
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "sum by (cluster, namespace, workload) (sum_over_time(((beyla_network_flow_bytes_total{cluster=~\"$clusters\",namespace=~\"$ns\",seen_as=~\"Pod\",direction=\"outbound\",remote=\"internet\",remote_ip=~\"$ip\"} - beyla_network_flow_bytes_total{cluster=~\"$clusters\",namespace=~\"$ns\",seen_as=~\"Pod\",direction=\"outbound\",remote=\"internet\",remote_ip=~\"$ip\"} offset 1m) >= 0 or beyla_network_flow_bytes_total{cluster=~\"$clusters\",namespace=~\"$ns\",seen_as=~\"Pod\",direction=\"outbound\",remote=\"internet\",remote_ip=~\"$ip\"} + 0)[$__rate_interval:1m]) * 8000 / $__rate_interval_ms) and on (cluster, namespace, workload) topk(10, sum by (cluster, namespace, workload) (sum_over_time(((beyla_network_flow_bytes_total{cluster=~\"$clusters\",namespace=~\"$ns\",seen_as=~\"Pod\",direction=\"outbound\",remote=\"internet\",remote_ip=~\"$ip\"} - beyla_network_flow_bytes_total{cluster=~\"$clusters\",namespace=~\"$ns\",seen_as=~\"Pod\",direction=\"outbound\",remote=\"internet\",remote_ip=~\"$ip\"} offset 1m) >= 0 or beyla_network_flow_bytes_total{cluster=~\"$clusters\",namespace=~\"$ns\",seen_as=~\"Pod\",direction=\"outbound\",remote=\"internet\",remote_ip=~\"$ip\"} + 0)[$__range:1m] @ end())))",
+     "legendFormat": "{{namespace}} / {{workload}} ({{cluster}})"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "bps",
+     "min": 0,
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "lineWidth": 2,
+      "fillOpacity": 0,
+      "showPoints": "never",
+      "spanNulls": 180000,
+      "axisSoftMin": 0
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "showLegend": true,
+     "displayMode": "list",
+     "placement": "bottom",
+     "calcs": []
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc",
+     "hideZeros": false
+    }
+   }
+  },
+  {
+   "id": 8,
+   "type": "table",
+   "title": "Workloads that talk to the outside",
+   "description": "Totals are for the selected time range. Small = a question, big = an answer: a workload that downloads has far more inbound than outbound, even when it opened the connection itself.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${ds_metrics}"
+   },
+   "gridPos": {
+    "h": 9,
+    "w": 24,
+    "x": 0,
+    "y": 44
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "sum by (cluster, namespace, workload) (sum_over_time(((beyla_network_flow_bytes_total{cluster=~\"$clusters\",namespace=~\"$ns\",seen_as=~\"Pod\",direction=\"inbound\",remote=\"internet\",remote_ip=~\"$ip\"} - beyla_network_flow_bytes_total{cluster=~\"$clusters\",namespace=~\"$ns\",seen_as=~\"Pod\",direction=\"inbound\",remote=\"internet\",remote_ip=~\"$ip\"} offset 1m) >= 0 or beyla_network_flow_bytes_total{cluster=~\"$clusters\",namespace=~\"$ns\",seen_as=~\"Pod\",direction=\"inbound\",remote=\"internet\",remote_ip=~\"$ip\"} + 0)[$__range:1m]))",
+     "instant": true,
+     "range": false,
+     "format": "table"
+    },
+    {
+     "refId": "B",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "sum by (cluster, namespace, workload) (sum_over_time(((beyla_network_flow_bytes_total{cluster=~\"$clusters\",namespace=~\"$ns\",seen_as=~\"Pod\",direction=\"outbound\",remote=\"internet\",remote_ip=~\"$ip\"} - beyla_network_flow_bytes_total{cluster=~\"$clusters\",namespace=~\"$ns\",seen_as=~\"Pod\",direction=\"outbound\",remote=\"internet\",remote_ip=~\"$ip\"} offset 1m) >= 0 or beyla_network_flow_bytes_total{cluster=~\"$clusters\",namespace=~\"$ns\",seen_as=~\"Pod\",direction=\"outbound\",remote=\"internet\",remote_ip=~\"$ip\"} + 0)[$__range:1m]))",
+     "instant": true,
+     "range": false,
+     "format": "table"
+    },
+    {
+     "refId": "C",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "sum by (cluster, namespace, workload) (sum_over_time(((beyla_network_flow_bytes_total{cluster=~\"$clusters\",namespace=~\"$ns\",seen_as=~\"Pod\",direction=\"inbound\",remote=\"private\",remote_ip=~\"$ip\"} - beyla_network_flow_bytes_total{cluster=~\"$clusters\",namespace=~\"$ns\",seen_as=~\"Pod\",direction=\"inbound\",remote=\"private\",remote_ip=~\"$ip\"} offset 1m) >= 0 or beyla_network_flow_bytes_total{cluster=~\"$clusters\",namespace=~\"$ns\",seen_as=~\"Pod\",direction=\"inbound\",remote=\"private\",remote_ip=~\"$ip\"} + 0)[$__range:1m]))",
+     "instant": true,
+     "range": false,
+     "format": "table"
+    },
+    {
+     "refId": "D",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "sum by (cluster, namespace, workload) (sum_over_time(((beyla_network_flow_bytes_total{cluster=~\"$clusters\",namespace=~\"$ns\",seen_as=~\"Pod\",direction=\"outbound\",remote=\"private\",remote_ip=~\"$ip\"} - beyla_network_flow_bytes_total{cluster=~\"$clusters\",namespace=~\"$ns\",seen_as=~\"Pod\",direction=\"outbound\",remote=\"private\",remote_ip=~\"$ip\"} offset 1m) >= 0 or beyla_network_flow_bytes_total{cluster=~\"$clusters\",namespace=~\"$ns\",seen_as=~\"Pod\",direction=\"outbound\",remote=\"private\",remote_ip=~\"$ip\"} + 0)[$__range:1m]))",
+     "instant": true,
+     "range": false,
+     "format": "table"
+    },
+    {
+     "refId": "E",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "sum by (cluster, namespace, workload) (sum_over_time(((beyla_network_flow_bytes_total{cluster=~\"$clusters\",namespace=~\"$ns\",seen_as=~\"Pod\",direction=\"inbound\",remote_ip=~\"$ip\"} - beyla_network_flow_bytes_total{cluster=~\"$clusters\",namespace=~\"$ns\",seen_as=~\"Pod\",direction=\"inbound\",remote_ip=~\"$ip\"} offset 1m) >= 0 or beyla_network_flow_bytes_total{cluster=~\"$clusters\",namespace=~\"$ns\",seen_as=~\"Pod\",direction=\"inbound\",remote_ip=~\"$ip\"} + 0)[$__rate_interval:1m]) * 8000 / $__rate_interval_ms)",
+     "instant": true,
+     "range": false,
+     "format": "table"
+    },
+    {
+     "refId": "F",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "sum by (cluster, namespace, workload) (sum_over_time(((beyla_network_flow_bytes_total{cluster=~\"$clusters\",namespace=~\"$ns\",seen_as=~\"Pod\",direction=\"outbound\",remote_ip=~\"$ip\"} - beyla_network_flow_bytes_total{cluster=~\"$clusters\",namespace=~\"$ns\",seen_as=~\"Pod\",direction=\"outbound\",remote_ip=~\"$ip\"} offset 1m) >= 0 or beyla_network_flow_bytes_total{cluster=~\"$clusters\",namespace=~\"$ns\",seen_as=~\"Pod\",direction=\"outbound\",remote_ip=~\"$ip\"} + 0)[$__rate_interval:1m]) * 8000 / $__rate_interval_ms)",
+     "instant": true,
+     "range": false,
+     "format": "table"
+    },
+    {
+     "refId": "G",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "sum by (cluster, namespace, workload) (sum_over_time(((beyla_network_flow_bytes_total{cluster=~\"$clusters\",namespace=~\"$ns\",seen_as=~\"Pod\",direction=~\"inbound|outbound\",remote_ip=~\"$ip\"} - beyla_network_flow_bytes_total{cluster=~\"$clusters\",namespace=~\"$ns\",seen_as=~\"Pod\",direction=~\"inbound|outbound\",remote_ip=~\"$ip\"} offset 1m) >= 0 or beyla_network_flow_bytes_total{cluster=~\"$clusters\",namespace=~\"$ns\",seen_as=~\"Pod\",direction=~\"inbound|outbound\",remote_ip=~\"$ip\"} + 0)[$__range:1m]))",
+     "instant": true,
+     "range": false,
+     "format": "table"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "align": "left",
+      "filterable": false,
+      "minWidth": 62,
+      "wrapHeaderText": true,
+      "cellOptions": {
+       "type": "auto",
+       "wrapText": true
+      }
+     },
+     "noValue": "-"
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byRegexp",
+       "options": "/.*/"
+      },
+      "properties": [
+       {
+        "id": "filterable",
+        "value": false
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Workload"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 260
+       },
+       {
+        "id": "links",
+        "value": [
+         {
+          "title": "Open ${__value.raw} in Workloads",
+          "url": "/d/team-workloads?var-cluster=${__data.fields.Cluster}&var-namespace=${__data.fields.Namespace}&var-workload=${__value.raw}&${__url_time_range}"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Namespace"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 150
+       },
+       {
+        "id": "links",
+        "value": [
+         {
+          "title": "Open ${__value.raw} in Workloads",
+          "url": "/d/team-workloads?var-cluster=${__data.fields.Cluster}&var-namespace=${__value.raw}&${__url_time_range}"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Cluster"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 150
+       },
+       {
+        "id": "links",
+        "value": [
+         {
+          "title": "Open cluster ${__value.raw}",
+          "url": "/d/admin-cluster?var-cluster=${__value.raw}&${__url_time_range}"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Total"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "bytes"
+       },
+       {
+        "id": "decimals",
+        "value": 1
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "From internet"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "bytes"
+       },
+       {
+        "id": "decimals",
+        "value": 1
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "To internet"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "bytes"
+       },
+       {
+        "id": "decimals",
+        "value": 1
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "From private"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "bytes"
+       },
+       {
+        "id": "decimals",
+        "value": 1
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "To private"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "bytes"
+       },
+       {
+        "id": "decimals",
+        "value": 1
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Inbound now"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "bps"
+       },
+       {
+        "id": "decimals",
+        "value": 1
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Outbound now"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "bps"
+       },
+       {
+        "id": "decimals",
+        "value": 1
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "showHeader": true,
+    "cellHeight": "sm",
+    "footer": {
+     "show": false
+    }
+   },
+   "transformations": [
+    {
+     "id": "merge",
+     "options": {}
+    },
+    {
+     "id": "sortBy",
+     "options": {
+      "sort": [
+       {
+        "field": "Value #G",
+        "desc": true
+       }
+      ]
+     }
+    },
+    {
+     "id": "organize",
+     "options": {
+      "excludeByName": {
+       "Time": true
+      },
+      "indexByName": {
+       "workload": 0,
+       "namespace": 1,
+       "cluster": 2,
+       "Value #G": 3,
+       "Value #A": 4,
+       "Value #B": 5,
+       "Value #C": 6,
+       "Value #D": 7,
+       "Value #E": 8,
+       "Value #F": 9
+      },
+      "renameByName": {
+       "workload": "Workload",
+       "namespace": "Namespace",
+       "cluster": "Cluster",
+       "Value #G": "Total",
+       "Value #A": "From internet",
+       "Value #B": "To internet",
+       "Value #C": "From private",
+       "Value #D": "To private",
+       "Value #E": "Inbound now",
+       "Value #F": "Outbound now"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": 9,
+   "type": "row",
+   "title": "All traffic",
+   "collapsed": false,
+   "gridPos": {
+    "h": 1,
+    "w": 24,
+    "x": 0,
+    "y": 53
+   },
+   "panels": []
+  },
+  {
+   "id": 10,
+   "type": "table",
+   "title": "Nodes",
+   "description": "Peak = highest rate in the selected time range; compare it with the network bandwidth of the instance type. Connections used = open connections as a share of the node limit (conntrack); at 100% new connections fail. The namespace filter does not apply here.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${ds_metrics}"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 24,
+    "x": 0,
+    "y": 54
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "8 * sum by (cluster, instance) (rate(node_network_receive_bytes_total{cluster=~\"$clusters\",device=~\"en.*|eth.*\"}[$__rate_interval]))",
+     "instant": true,
+     "range": false,
+     "format": "table"
+    },
+    {
+     "refId": "B",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "8 * sum by (cluster, instance) (rate(node_network_transmit_bytes_total{cluster=~\"$clusters\",device=~\"en.*|eth.*\"}[$__rate_interval]))",
+     "instant": true,
+     "range": false,
+     "format": "table"
+    },
+    {
+     "refId": "C",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "max_over_time((8 * sum by (cluster, instance) (rate(node_network_receive_bytes_total{cluster=~\"$clusters\",device=~\"en.*|eth.*\"}[$__rate_interval])))[$__range:$__interval])",
+     "instant": true,
+     "range": false,
+     "format": "table"
+    },
+    {
+     "refId": "D",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "max_over_time((8 * sum by (cluster, instance) (rate(node_network_transmit_bytes_total{cluster=~\"$clusters\",device=~\"en.*|eth.*\"}[$__rate_interval])))[$__range:$__interval])",
+     "instant": true,
+     "range": false,
+     "format": "table"
+    },
+    {
+     "refId": "E",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "sum by (cluster, instance) (increase(node_network_receive_drop_total{cluster=~\"$clusters\",device=~\"en.*|eth.*\"}[1h])) + sum by (cluster, instance) (increase(node_network_transmit_drop_total{cluster=~\"$clusters\",device=~\"en.*|eth.*\"}[1h]))",
+     "instant": true,
+     "range": false,
+     "format": "table"
+    },
+    {
+     "refId": "F",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "sum by (cluster, instance) (increase((node_netstat_Tcp_RetransSegs{cluster=~\"$clusters\"} + 0)[1h:1m])) / (sum by (cluster, instance) (increase((node_netstat_Tcp_OutSegs{cluster=~\"$clusters\"} + 0)[1h:1m])) > 0)",
+     "instant": true,
+     "range": false,
+     "format": "table"
+    },
+    {
+     "refId": "G",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "max by (cluster, instance) (node_nf_conntrack_entries{cluster=~\"$clusters\"} / node_nf_conntrack_entries_limit{cluster=~\"$clusters\"})",
+     "instant": true,
+     "range": false,
+     "format": "table"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "align": "left",
+      "filterable": false,
+      "minWidth": 62,
+      "wrapHeaderText": true,
+      "cellOptions": {
+       "type": "auto",
+       "wrapText": true
+      }
+     },
+     "noValue": "-"
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byRegexp",
+       "options": "/.*/"
+      },
+      "properties": [
+       {
+        "id": "filterable",
+        "value": false
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Node"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 300
+       },
+       {
+        "id": "custom.cellOptions",
+        "value": {
+         "type": "auto",
+         "wrapText": false
+        }
+       },
+       {
+        "id": "mappings",
+        "value": [
+         {
+          "type": "regex",
+          "options": {
+           "pattern": "^(ip-[0-9-]+)\\..*$",
+           "result": {
+            "text": "$1",
+            "index": 0
+           }
+          }
+         }
+        ]
+       },
+       {
+        "id": "links",
+        "value": [
+         {
+          "title": "Open ${__value.raw}",
+          "url": "/d/admin-cluster?var-cluster=${__data.fields.Cluster}&var-node=${__value.raw}&${__url_time_range}"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Cluster"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 190
+       },
+       {
+        "id": "links",
+        "value": [
+         {
+          "title": "Open cluster ${__value.raw}",
+          "url": "/d/admin-cluster?var-cluster=${__value.raw}&${__url_time_range}"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Inbound"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "bps"
+       },
+       {
+        "id": "decimals",
+        "value": 1
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Peak inbound"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "bps"
+       },
+       {
+        "id": "decimals",
+        "value": 1
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Outbound"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "bps"
+       },
+       {
+        "id": "decimals",
+        "value": 1
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Peak outbound"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "bps"
+       },
+       {
+        "id": "decimals",
+        "value": 1
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Dropped packets (1h)"
+      },
+      "properties": [
+       {
+        "id": "decimals",
+        "value": 0
+       },
+       {
+        "id": "thresholds",
+        "value": {
+         "mode": "absolute",
+         "steps": [
+          {
+           "color": "transparent",
+           "value": null
+          },
+          {
+           "color": "orange",
+           "value": 100
+          },
+          {
+           "color": "red",
+           "value": 10000
+          }
+         ]
+        }
+       },
+       {
+        "id": "color",
+        "value": {
+         "mode": "thresholds"
+        }
+       },
+       {
+        "id": "custom.cellOptions",
+        "value": {
+         "type": "color-background",
+         "mode": "basic"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Resent packets (1h)"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "percentunit"
+       },
+       {
+        "id": "decimals",
+        "value": 2
+       },
+       {
+        "id": "thresholds",
+        "value": {
+         "mode": "absolute",
+         "steps": [
+          {
+           "color": "transparent",
+           "value": null
+          },
+          {
+           "color": "orange",
+           "value": 0.01
+          },
+          {
+           "color": "red",
+           "value": 0.05
+          }
+         ]
+        }
+       },
+       {
+        "id": "color",
+        "value": {
+         "mode": "thresholds"
+        }
+       },
+       {
+        "id": "custom.cellOptions",
+        "value": {
+         "type": "color-background",
+         "mode": "basic"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Connections used"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "percentunit"
+       },
+       {
+        "id": "decimals",
+        "value": 0
+       },
+       {
+        "id": "min",
+        "value": 0
+       },
+       {
+        "id": "max",
+        "value": 1
+       },
+       {
+        "id": "thresholds",
+        "value": {
+         "mode": "absolute",
+         "steps": [
+          {
+           "color": "green",
+           "value": null
+          },
+          {
+           "color": "orange",
+           "value": 0.75
+          },
+          {
+           "color": "red",
+           "value": 0.9
+          }
+         ]
+        }
+       },
+       {
+        "id": "color",
+        "value": {
+         "mode": "thresholds"
+        }
+       },
+       {
+        "id": "custom.cellOptions",
+        "value": {
+         "type": "gauge",
+         "mode": "basic",
+         "valueDisplayMode": "text"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "showHeader": true,
+    "cellHeight": "sm",
+    "footer": {
+     "show": false
+    }
+   },
+   "transformations": [
+    {
+     "id": "merge",
+     "options": {}
+    },
+    {
+     "id": "sortBy",
+     "options": {
+      "sort": [
+       {
+        "field": "Value #C",
+        "desc": true
+       }
+      ]
+     }
+    },
+    {
+     "id": "organize",
+     "options": {
+      "excludeByName": {
+       "Time": true
+      },
+      "indexByName": {
+       "instance": 0,
+       "cluster": 1,
+       "Value #A": 2,
+       "Value #C": 3,
+       "Value #B": 4,
+       "Value #D": 5,
+       "Value #E": 6,
+       "Value #F": 7,
+       "Value #G": 8
+      },
+      "renameByName": {
+       "instance": "Node",
+       "cluster": "Cluster",
+       "Value #A": "Inbound",
+       "Value #C": "Peak inbound",
+       "Value #B": "Outbound",
+       "Value #D": "Peak outbound",
+       "Value #E": "Dropped packets (1h)",
+       "Value #F": "Resent packets (1h)",
+       "Value #G": "Connections used"
+      }
+     }
+    }
+   ],
+   "maxDataPoints": 60
+  },
+  {
+   "id": 11,
+   "type": "table",
+   "title": "Namespaces",
+   "description": "All pod traffic, inside and outside the cluster together. Totals are for the selected time range. Pods on the host network are left out, because they report the traffic of the whole node.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${ds_metrics}"
+   },
+   "gridPos": {
+    "h": 9,
+    "w": 24,
+    "x": 0,
+    "y": 62
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "8 * sum by (cluster, namespace) (sum by (cluster, namespace, pod) (rate(container_network_receive_bytes_total{cluster=~\"$clusters\",namespace=~\"$ns\"}[$__rate_interval])) unless on (cluster, namespace, pod) max by (cluster, namespace, pod) (max_over_time(kube_pod_info{cluster=~\"$clusters\",namespace=~\"$ns\",host_network=\"true\"}[5m])))",
+     "instant": true,
+     "range": false,
+     "format": "table"
+    },
+    {
+     "refId": "B",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "8 * sum by (cluster, namespace) (sum by (cluster, namespace, pod) (rate(container_network_transmit_bytes_total{cluster=~\"$clusters\",namespace=~\"$ns\"}[$__rate_interval])) unless on (cluster, namespace, pod) max by (cluster, namespace, pod) (max_over_time(kube_pod_info{cluster=~\"$clusters\",namespace=~\"$ns\",host_network=\"true\"}[5m])))",
+     "instant": true,
+     "range": false,
+     "format": "table"
+    },
+    {
+     "refId": "C",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "sum by (cluster, namespace) (sum by (cluster, namespace, pod) (increase(container_network_receive_bytes_total{cluster=~\"$clusters\",namespace=~\"$ns\"}[$__range])) unless on (cluster, namespace, pod) max by (cluster, namespace, pod) (max_over_time(kube_pod_info{cluster=~\"$clusters\",namespace=~\"$ns\",host_network=\"true\"}[$__range])))",
+     "instant": true,
+     "range": false,
+     "format": "table"
+    },
+    {
+     "refId": "D",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "sum by (cluster, namespace) (sum by (cluster, namespace, pod) (increase(container_network_transmit_bytes_total{cluster=~\"$clusters\",namespace=~\"$ns\"}[$__range])) unless on (cluster, namespace, pod) max by (cluster, namespace, pod) (max_over_time(kube_pod_info{cluster=~\"$clusters\",namespace=~\"$ns\",host_network=\"true\"}[$__range])))",
+     "instant": true,
+     "range": false,
+     "format": "table"
+    },
+    {
+     "refId": "E",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "sum by (cluster, namespace) (sum by (cluster, namespace, pod) (increase(container_network_receive_packets_dropped_total{cluster=~\"$clusters\",namespace=~\"$ns\"}[1h])) unless on (cluster, namespace, pod) max by (cluster, namespace, pod) (max_over_time(kube_pod_info{cluster=~\"$clusters\",namespace=~\"$ns\",host_network=\"true\"}[1h]))) + sum by (cluster, namespace) (sum by (cluster, namespace, pod) (increase(container_network_transmit_packets_dropped_total{cluster=~\"$clusters\",namespace=~\"$ns\"}[1h])) unless on (cluster, namespace, pod) max by (cluster, namespace, pod) (max_over_time(kube_pod_info{cluster=~\"$clusters\",namespace=~\"$ns\",host_network=\"true\"}[1h])))",
+     "instant": true,
+     "range": false,
+     "format": "table"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "align": "left",
+      "filterable": false,
+      "minWidth": 62,
+      "wrapHeaderText": true,
+      "cellOptions": {
+       "type": "auto",
+       "wrapText": true
+      }
+     },
+     "noValue": "-"
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byRegexp",
+       "options": "/.*/"
+      },
+      "properties": [
+       {
+        "id": "filterable",
+        "value": false
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Namespace"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 300
+       },
+       {
+        "id": "links",
+        "value": [
+         {
+          "title": "Open ${__value.raw} in Workloads",
+          "url": "/d/team-workloads?var-cluster=${__data.fields.Cluster}&var-namespace=${__value.raw}&${__url_time_range}"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Cluster"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 190
+       },
+       {
+        "id": "links",
+        "value": [
+         {
+          "title": "Open cluster ${__value.raw}",
+          "url": "/d/admin-cluster?var-cluster=${__value.raw}&${__url_time_range}"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Inbound"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "bps"
+       },
+       {
+        "id": "decimals",
+        "value": 1
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Outbound"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "bps"
+       },
+       {
+        "id": "decimals",
+        "value": 1
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Total inbound"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "bytes"
+       },
+       {
+        "id": "decimals",
+        "value": 1
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Total outbound"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "bytes"
+       },
+       {
+        "id": "decimals",
+        "value": 1
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Dropped packets (1h)"
+      },
+      "properties": [
+       {
+        "id": "decimals",
+        "value": 0
+       },
+       {
+        "id": "thresholds",
+        "value": {
+         "mode": "absolute",
+         "steps": [
+          {
+           "color": "transparent",
+           "value": null
+          },
+          {
+           "color": "orange",
+           "value": 100
+          },
+          {
+           "color": "red",
+           "value": 10000
+          }
+         ]
+        }
+       },
+       {
+        "id": "color",
+        "value": {
+         "mode": "thresholds"
+        }
+       },
+       {
+        "id": "custom.cellOptions",
+        "value": {
+         "type": "color-background",
+         "mode": "basic"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "showHeader": true,
+    "cellHeight": "sm",
+    "footer": {
+     "show": false
+    }
+   },
+   "transformations": [
+    {
+     "id": "merge",
+     "options": {}
+    },
+    {
+     "id": "sortBy",
+     "options": {
+      "sort": [
+       {
+        "field": "Value #C",
+        "desc": true
+       }
+      ]
+     }
+    },
+    {
+     "id": "organize",
+     "options": {
+      "excludeByName": {
+       "Time": true
+      },
+      "indexByName": {
+       "namespace": 0,
+       "cluster": 1,
+       "Value #A": 2,
+       "Value #B": 3,
+       "Value #C": 4,
+       "Value #D": 5,
+       "Value #E": 6
+      },
+      "renameByName": {
+       "namespace": "Namespace",
+       "cluster": "Cluster",
+       "Value #A": "Inbound",
+       "Value #B": "Outbound",
+       "Value #C": "Total inbound",
+       "Value #D": "Total outbound",
+       "Value #E": "Dropped packets (1h)"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": 12,
+   "type": "timeseries",
+   "title": "Inbound by namespace (top 10)",
+   "description": "Pod traffic, without pods on the host network.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${ds_metrics}"
+   },
+   "gridPos": {
+    "h": 9,
+    "w": 12,
+    "x": 0,
+    "y": 71
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "8 * sum by (cluster, namespace) (sum by (cluster, namespace, pod) (rate(container_network_receive_bytes_total{cluster=~\"$clusters\",namespace=~\"$ns\"}[$__rate_interval])) unless on (cluster, namespace, pod) max by (cluster, namespace, pod) (max_over_time(kube_pod_info{cluster=~\"$clusters\",namespace=~\"$ns\",host_network=\"true\"}[5m]))) and on (cluster, namespace) topk(10, sum by (cluster, namespace) (sum by (cluster, namespace, pod) (rate(container_network_receive_bytes_total{cluster=~\"$clusters\",namespace=~\"$ns\"}[$__range] @ end())) unless on (cluster, namespace, pod) max by (cluster, namespace, pod) (max_over_time(kube_pod_info{cluster=~\"$clusters\",namespace=~\"$ns\",host_network=\"true\"}[5m] @ end()))))",
+     "legendFormat": "{{namespace}} ({{cluster}})"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "bps",
+     "min": 0,
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "lineWidth": 2,
+      "fillOpacity": 0,
+      "showPoints": "never",
+      "spanNulls": 180000,
+      "axisSoftMin": 0
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "showLegend": true,
+     "displayMode": "list",
+     "placement": "bottom",
+     "calcs": []
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc",
+     "hideZeros": false
+    }
+   }
+  },
+  {
+   "id": 13,
+   "type": "timeseries",
+   "title": "Outbound by namespace (top 10)",
+   "description": "Pod traffic, without pods on the host network.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${ds_metrics}"
+   },
+   "gridPos": {
+    "h": 9,
+    "w": 12,
+    "x": 12,
+    "y": 71
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "8 * sum by (cluster, namespace) (sum by (cluster, namespace, pod) (rate(container_network_transmit_bytes_total{cluster=~\"$clusters\",namespace=~\"$ns\"}[$__rate_interval])) unless on (cluster, namespace, pod) max by (cluster, namespace, pod) (max_over_time(kube_pod_info{cluster=~\"$clusters\",namespace=~\"$ns\",host_network=\"true\"}[5m]))) and on (cluster, namespace) topk(10, sum by (cluster, namespace) (sum by (cluster, namespace, pod) (rate(container_network_transmit_bytes_total{cluster=~\"$clusters\",namespace=~\"$ns\"}[$__range] @ end())) unless on (cluster, namespace, pod) max by (cluster, namespace, pod) (max_over_time(kube_pod_info{cluster=~\"$clusters\",namespace=~\"$ns\",host_network=\"true\"}[5m] @ end()))))",
+     "legendFormat": "{{namespace}} ({{cluster}})"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "bps",
+     "min": 0,
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "lineWidth": 2,
+      "fillOpacity": 0,
+      "showPoints": "never",
+      "spanNulls": 180000,
+      "axisSoftMin": 0
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "showLegend": true,
+     "displayMode": "list",
+     "placement": "bottom",
+     "calcs": []
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc",
+     "hideZeros": false
+    }
+   }
+  },
+  {
+   "id": 14,
+   "type": "table",
+   "title": "Top 20 pods by traffic",
+   "description": "Inbound and outbound together. Click a pod to open it in Workloads.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${ds_metrics}"
+   },
+   "gridPos": {
+    "h": 10,
+    "w": 24,
+    "x": 0,
+    "y": 80
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "topk(20, 8 * (sum by (cluster, namespace, pod) (sum by (cluster, namespace, pod) (rate(container_network_receive_bytes_total{cluster=~\"$clusters\",namespace=~\"$ns\"}[$__rate_interval])) unless on (cluster, namespace, pod) max by (cluster, namespace, pod) (max_over_time(kube_pod_info{cluster=~\"$clusters\",namespace=~\"$ns\",host_network=\"true\"}[5m]))) + sum by (cluster, namespace, pod) (sum by (cluster, namespace, pod) (rate(container_network_transmit_bytes_total{cluster=~\"$clusters\",namespace=~\"$ns\"}[$__rate_interval])) unless on (cluster, namespace, pod) max by (cluster, namespace, pod) (max_over_time(kube_pod_info{cluster=~\"$clusters\",namespace=~\"$ns\",host_network=\"true\"}[5m])))))",
+     "instant": true,
+     "range": false,
+     "format": "table"
+    },
+    {
+     "refId": "B",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "8 * sum by (cluster, namespace, pod) (sum by (cluster, namespace, pod) (rate(container_network_receive_bytes_total{cluster=~\"$clusters\",namespace=~\"$ns\"}[$__rate_interval])) unless on (cluster, namespace, pod) max by (cluster, namespace, pod) (max_over_time(kube_pod_info{cluster=~\"$clusters\",namespace=~\"$ns\",host_network=\"true\"}[5m])))",
+     "instant": true,
+     "range": false,
+     "format": "table"
+    },
+    {
+     "refId": "C",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "8 * sum by (cluster, namespace, pod) (sum by (cluster, namespace, pod) (rate(container_network_transmit_bytes_total{cluster=~\"$clusters\",namespace=~\"$ns\"}[$__rate_interval])) unless on (cluster, namespace, pod) max by (cluster, namespace, pod) (max_over_time(kube_pod_info{cluster=~\"$clusters\",namespace=~\"$ns\",host_network=\"true\"}[5m])))",
+     "instant": true,
+     "range": false,
+     "format": "table"
+    },
+    {
+     "refId": "D",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "sum by (cluster, namespace, pod) (sum by (cluster, namespace, pod) (increase(container_network_receive_packets_dropped_total{cluster=~\"$clusters\",namespace=~\"$ns\"}[1h])) unless on (cluster, namespace, pod) max by (cluster, namespace, pod) (max_over_time(kube_pod_info{cluster=~\"$clusters\",namespace=~\"$ns\",host_network=\"true\"}[1h]))) + sum by (cluster, namespace, pod) (sum by (cluster, namespace, pod) (increase(container_network_transmit_packets_dropped_total{cluster=~\"$clusters\",namespace=~\"$ns\"}[1h])) unless on (cluster, namespace, pod) max by (cluster, namespace, pod) (max_over_time(kube_pod_info{cluster=~\"$clusters\",namespace=~\"$ns\",host_network=\"true\"}[1h])))",
+     "instant": true,
+     "range": false,
+     "format": "table"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "align": "left",
+      "filterable": false,
+      "minWidth": 62,
+      "wrapHeaderText": true,
+      "cellOptions": {
+       "type": "auto",
+       "wrapText": true
+      }
+     },
+     "noValue": "-"
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byRegexp",
+       "options": "/.*/"
+      },
+      "properties": [
+       {
+        "id": "filterable",
+        "value": false
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Pod"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 380
+       },
+       {
+        "id": "links",
+        "value": [
+         {
+          "title": "Open ${__value.raw} in Workloads",
+          "url": "/d/team-workloads?var-cluster=${__data.fields.Cluster}&var-namespace=${__data.fields.Namespace}&var-pod=${__value.raw}&${__url_time_range}"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Namespace"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 190
+       },
+       {
+        "id": "links",
+        "value": [
+         {
+          "title": "Open ${__value.raw} in Workloads",
+          "url": "/d/team-workloads?var-cluster=${__data.fields.Cluster}&var-namespace=${__value.raw}&${__url_time_range}"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Cluster"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 190
+       },
+       {
+        "id": "links",
+        "value": [
+         {
+          "title": "Open cluster ${__value.raw}",
+          "url": "/d/admin-cluster?var-cluster=${__value.raw}&${__url_time_range}"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Total"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "bps"
+       },
+       {
+        "id": "decimals",
+        "value": 1
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Inbound"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "bps"
+       },
+       {
+        "id": "decimals",
+        "value": 1
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Outbound"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "bps"
+       },
+       {
+        "id": "decimals",
+        "value": 1
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Dropped packets (1h)"
+      },
+      "properties": [
+       {
+        "id": "decimals",
+        "value": 0
+       },
+       {
+        "id": "thresholds",
+        "value": {
+         "mode": "absolute",
+         "steps": [
+          {
+           "color": "transparent",
+           "value": null
+          },
+          {
+           "color": "orange",
+           "value": 100
+          },
+          {
+           "color": "red",
+           "value": 10000
+          }
+         ]
+        }
+       },
+       {
+        "id": "color",
+        "value": {
+         "mode": "thresholds"
+        }
+       },
+       {
+        "id": "custom.cellOptions",
+        "value": {
+         "type": "color-background",
+         "mode": "basic"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "showHeader": true,
+    "cellHeight": "sm",
+    "footer": {
+     "show": false
+    }
+   },
+   "transformations": [
+    {
+     "id": "merge",
+     "options": {}
+    },
+    {
+     "id": "filterByValue",
+     "options": {
+      "type": "include",
+      "match": "any",
+      "filters": [
+       {
+        "fieldName": "Value #A",
+        "config": {
+         "id": "isNotNull",
+         "options": {}
+        }
+       }
+      ]
+     }
+    },
+    {
+     "id": "sortBy",
+     "options": {
+      "sort": [
+       {
+        "field": "Value #A",
+        "desc": true
+       }
+      ]
+     }
+    },
+    {
+     "id": "organize",
+     "options": {
+      "excludeByName": {
+       "Time": true
+      },
+      "indexByName": {
+       "pod": 0,
+       "namespace": 1,
+       "cluster": 2,
+       "Value #A": 3,
+       "Value #B": 4,
+       "Value #C": 5,
+       "Value #D": 6
+      },
+      "renameByName": {
+       "pod": "Pod",
+       "namespace": "Namespace",
+       "cluster": "Cluster",
+       "Value #A": "Total",
+       "Value #B": "Inbound",
+       "Value #C": "Outbound",
+       "Value #D": "Dropped packets (1h)"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": 15,
+   "type": "logs",
+   "title": "Network warning events",
+   "description": "A pod that got no network or IP address, or a load balancer that could not be created or changed.",
+   "datasource": {
+    "type": "loki",
+    "uid": "${ds_logs}"
+   },
+   "gridPos": {
+    "h": 7,
+    "w": 24,
+    "x": 0,
+    "y": 90
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "loki",
+      "uid": "${ds_logs}"
+     },
+     "expr": "{cluster=~\"$clusters\",job=\"integrations/kubernetes/eventhandler\",level=\"Warning\",namespace=~\"$ns\",reason=~\"FailedCreatePodSandBox|NetworkNotReady|SyncLoadBalancerFailed|FailedDeployModel|FailedBuildModel|FailedToUpdateEndpoint.*\"} | logfmt msg | line_format `{{.cluster}} | {{.reason}} | {{.namespace}} | {{.name}} | {{.msg}}`",
+     "maxLines": 200
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "noValue": "No events"
+    },
+    "overrides": []
+   },
+   "options": {
+    "showTime": true,
+    "wrapLogMessage": true,
+    "sortOrder": "Descending",
+    "enableLogDetails": true,
+    "dedupStrategy": "none",
+    "showLabels": false,
+    "showCommonLabels": false,
+    "prettifyLogMessage": false
+   }
+  }
+ ]
+}

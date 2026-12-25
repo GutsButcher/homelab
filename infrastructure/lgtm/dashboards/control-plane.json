@@ -1,0 +1,1822 @@
+{
+ "uid": "admin-control-plane",
+ "title": "Control Plane",
+ "description": "The API server, the cluster's database, the scheduler, DNS and certificates.",
+ "tags": [
+  "admin"
+ ],
+ "editable": false,
+ "timezone": "browser",
+ "schemaVersion": 39,
+ "time": {
+  "from": "now-3h",
+  "to": "now"
+ },
+ "refresh": "1m",
+ "graphTooltip": 1,
+ "links": [
+  {
+   "title": "All Clusters",
+   "type": "link",
+   "icon": "dashboard",
+   "url": "/d/admin-fleet",
+   "keepTime": true,
+   "includeVars": false,
+   "targetBlank": false,
+   "tooltip": ""
+  },
+  {
+   "title": "Cluster Details",
+   "type": "link",
+   "icon": "dashboard",
+   "url": "/d/admin-cluster",
+   "keepTime": true,
+   "includeVars": false,
+   "targetBlank": false,
+   "tooltip": ""
+  },
+  {
+   "title": "Nodes",
+   "type": "link",
+   "icon": "dashboard",
+   "url": "/d/admin-nodes?var-clusters=${cluster}",
+   "keepTime": true,
+   "includeVars": false,
+   "targetBlank": false,
+   "tooltip": ""
+  },
+  {
+   "title": "Resources",
+   "type": "link",
+   "icon": "dashboard",
+   "url": "/d/admin-resources?var-clusters=${cluster}",
+   "keepTime": true,
+   "includeVars": false,
+   "targetBlank": false,
+   "tooltip": ""
+  },
+  {
+   "title": "Volumes",
+   "type": "link",
+   "icon": "dashboard",
+   "url": "/d/admin-volumes?var-clusters=${cluster}",
+   "keepTime": true,
+   "includeVars": false,
+   "targetBlank": false,
+   "tooltip": ""
+  },
+  {
+   "title": "Network",
+   "type": "link",
+   "icon": "dashboard",
+   "url": "/d/admin-network?var-clusters=${cluster}",
+   "keepTime": true,
+   "includeVars": false,
+   "targetBlank": false,
+   "tooltip": ""
+  },
+  {
+   "title": "Requests",
+   "type": "link",
+   "icon": "dashboard",
+   "url": "/d/admin-requests?var-clusters=${cluster}",
+   "keepTime": true,
+   "includeVars": false,
+   "targetBlank": false,
+   "tooltip": ""
+  },
+  {
+   "title": "Workloads",
+   "type": "link",
+   "icon": "dashboard",
+   "url": "/d/team-workloads",
+   "keepTime": true,
+   "includeVars": false,
+   "targetBlank": false,
+   "tooltip": ""
+  }
+ ],
+ "templating": {
+  "list": [
+   {
+    "name": "ds_metrics",
+    "type": "datasource",
+    "query": "prometheus",
+    "hide": 2,
+    "current": {}
+   },
+   {
+    "name": "cluster",
+    "label": "Cluster",
+    "type": "query",
+    "datasource": {
+     "type": "prometheus",
+     "uid": "${ds_metrics}"
+    },
+    "query": {
+     "query": "label_values(kube_node_info, cluster)",
+     "refId": "V"
+    },
+    "definition": "label_values(kube_node_info, cluster)",
+    "refresh": 2,
+    "regex": "",
+    "multi": false,
+    "includeAll": false,
+    "sort": 1,
+    "hide": 0,
+    "current": {}
+   }
+  ]
+ },
+ "annotations": {
+  "list": []
+ },
+ "panels": [
+  {
+   "id": 1,
+   "type": "stat",
+   "title": "$cluster",
+   "description": "API server = the part of Kubernetes that everything talks to: kubectl, Argo CD, the nodes. Failed = answers 500 to 599 in the last hour. Slow time: 99 of 100 requests were faster. Waiting pods = the scheduler found no node for them. Certificate = days until the first k3s certificate ends; k3s makes new ones when it starts with less than 120 days left. DNS failed = names that could not be looked up because of an error (not: names that don't exist).",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${ds_metrics}"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "(max(up{cluster=\"$cluster\",job=\"integrations/kubernetes/kube-apiserver\"})) or vector(NaN)",
+     "legendFormat": "API server",
+     "instant": true,
+     "range": false,
+     "format": "time_series"
+    },
+    {
+     "refId": "B",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "(time() - max(process_start_time_seconds{cluster=\"$cluster\",job=\"integrations/kubernetes/kube-apiserver\"})) or vector(NaN)",
+     "legendFormat": "Running since",
+     "instant": true,
+     "range": false,
+     "format": "time_series"
+    },
+    {
+     "refId": "C",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "((sum(increase(apiserver_request_total{cluster=\"$cluster\",job=\"integrations/kubernetes/kube-apiserver\",code=~\"5..\"}[1h])) or 0 * sum(increase(apiserver_request_total{cluster=\"$cluster\",job=\"integrations/kubernetes/kube-apiserver\"}[1h]))) / (sum(increase(apiserver_request_total{cluster=\"$cluster\",job=\"integrations/kubernetes/kube-apiserver\"}[1h])) > 0)) or vector(NaN)",
+     "legendFormat": "Failed requests (1h)",
+     "instant": true,
+     "range": false,
+     "format": "time_series"
+    },
+    {
+     "refId": "D",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "(histogram_quantile(0.99, sum by (le) (increase(apiserver_request_duration_seconds_bucket{cluster=\"$cluster\",job=\"integrations/kubernetes/kube-apiserver\"}[1h])))) or vector(NaN)",
+     "legendFormat": "Slow time (99%, 1h)",
+     "instant": true,
+     "range": false,
+     "format": "time_series"
+    },
+    {
+     "refId": "E",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "(sum(scheduler_pending_pods{cluster=\"$cluster\",job=\"integrations/kubernetes/kube-apiserver\",queue=\"unschedulable\"})) or vector(NaN)",
+     "legendFormat": "Waiting pods",
+     "instant": true,
+     "range": false,
+     "format": "time_series"
+    },
+    {
+     "refId": "F",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "(max(apiserver_storage_size_bytes{cluster=\"$cluster\",job=\"integrations/kubernetes/kube-apiserver\"})) or vector(NaN)",
+     "legendFormat": "Database size",
+     "instant": true,
+     "range": false,
+     "format": "time_series"
+    },
+    {
+     "refId": "G",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "(min(k3s_certificate_expiration_seconds{cluster=\"$cluster\",usages!=\"CertSign\"})) or vector(NaN)",
+     "legendFormat": "Certificate ends in",
+     "instant": true,
+     "range": false,
+     "format": "time_series"
+    },
+    {
+     "refId": "H",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "((sum(increase(coredns_dns_responses_total{cluster=\"$cluster\",rcode=\"SERVFAIL\"}[1h])) or 0 * sum(increase(coredns_dns_responses_total{cluster=\"$cluster\"}[1h]))) / (sum(increase(coredns_dns_responses_total{cluster=\"$cluster\"}[1h])) > 0)) or vector(NaN)",
+     "legendFormat": "DNS failed (1h)",
+     "instant": true,
+     "range": false,
+     "format": "time_series"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "mappings": [
+      {
+       "type": "special",
+       "options": {
+        "match": "null+nan",
+        "result": {
+         "text": "No data",
+         "color": "#5a6069",
+         "index": 0
+        }
+       }
+      }
+     ],
+     "unit": "none",
+     "decimals": 0,
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       }
+      ]
+     },
+     "color": {
+      "mode": "thresholds"
+     },
+     "noValue": "No data"
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "API server"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "thresholds"
+        }
+       },
+       {
+        "id": "thresholds",
+        "value": {
+         "mode": "absolute",
+         "steps": [
+          {
+           "color": "red",
+           "value": null
+          },
+          {
+           "color": "green",
+           "value": 1
+          }
+         ]
+        }
+       },
+       {
+        "id": "unit",
+        "value": "none"
+       },
+       {
+        "id": "decimals",
+        "value": 0
+       },
+       {
+        "id": "mappings",
+        "value": [
+         {
+          "type": "value",
+          "options": {
+           "1": {
+            "text": "Up",
+            "index": 0
+           },
+           "0": {
+            "text": "Down",
+            "index": 1
+           }
+          }
+         },
+         {
+          "type": "special",
+          "options": {
+           "match": "null+nan",
+           "result": {
+            "text": "No data",
+            "color": "#5a6069",
+            "index": 0
+           }
+          }
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Running since"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "blue"
+        }
+       },
+       {
+        "id": "unit",
+        "value": "s"
+       },
+       {
+        "id": "decimals",
+        "value": 1
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Failed requests (1h)"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "thresholds"
+        }
+       },
+       {
+        "id": "thresholds",
+        "value": {
+         "mode": "absolute",
+         "steps": [
+          {
+           "color": "green",
+           "value": null
+          },
+          {
+           "color": "orange",
+           "value": 0.01
+          },
+          {
+           "color": "red",
+           "value": 0.05
+          }
+         ]
+        }
+       },
+       {
+        "id": "unit",
+        "value": "percentunit"
+       },
+       {
+        "id": "decimals",
+        "value": 2
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Slow time (99%, 1h)"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "thresholds"
+        }
+       },
+       {
+        "id": "thresholds",
+        "value": {
+         "mode": "absolute",
+         "steps": [
+          {
+           "color": "green",
+           "value": null
+          },
+          {
+           "color": "orange",
+           "value": 1
+          },
+          {
+           "color": "red",
+           "value": 4
+          }
+         ]
+        }
+       },
+       {
+        "id": "unit",
+        "value": "s"
+       },
+       {
+        "id": "decimals",
+        "value": 2
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Waiting pods"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "thresholds"
+        }
+       },
+       {
+        "id": "thresholds",
+        "value": {
+         "mode": "absolute",
+         "steps": [
+          {
+           "color": "green",
+           "value": null
+          },
+          {
+           "color": "red",
+           "value": 1
+          }
+         ]
+        }
+       },
+       {
+        "id": "unit",
+        "value": "none"
+       },
+       {
+        "id": "decimals",
+        "value": 0
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Database size"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "blue"
+        }
+       },
+       {
+        "id": "unit",
+        "value": "bytes"
+       },
+       {
+        "id": "decimals",
+        "value": 1
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Certificate ends in"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "thresholds"
+        }
+       },
+       {
+        "id": "thresholds",
+        "value": {
+         "mode": "absolute",
+         "steps": [
+          {
+           "color": "red",
+           "value": null
+          },
+          {
+           "color": "orange",
+           "value": 2592000
+          },
+          {
+           "color": "green",
+           "value": 5184000
+          }
+         ]
+        }
+       },
+       {
+        "id": "unit",
+        "value": "s"
+       },
+       {
+        "id": "decimals",
+        "value": 0
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "DNS failed (1h)"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "thresholds"
+        }
+       },
+       {
+        "id": "thresholds",
+        "value": {
+         "mode": "absolute",
+         "steps": [
+          {
+           "color": "green",
+           "value": null
+          },
+          {
+           "color": "orange",
+           "value": 0.01
+          },
+          {
+           "color": "red",
+           "value": 0.05
+          }
+         ]
+        }
+       },
+       {
+        "id": "unit",
+        "value": "percentunit"
+       },
+       {
+        "id": "decimals",
+        "value": 2
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "colorMode": "background",
+    "graphMode": "none",
+    "justifyMode": "center",
+    "orientation": "vertical",
+    "textMode": "value_and_name",
+    "wideLayout": false,
+    "text": {
+     "titleSize": 12
+    }
+   },
+   "gridPos": {
+    "h": 4,
+    "w": 24,
+    "x": 0,
+    "y": 0
+   }
+  },
+  {
+   "id": 2,
+   "type": "row",
+   "title": "API server",
+   "collapsed": false,
+   "panels": [],
+   "gridPos": {
+    "h": 1,
+    "w": 24,
+    "x": 0,
+    "y": 4
+   }
+  },
+  {
+   "id": 3,
+   "type": "timeseries",
+   "title": "Requests by type",
+   "description": "GET and LIST read, WATCH waits for changes, write = create, change or delete.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${ds_metrics}"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "sum(rate(apiserver_request_total{cluster=\"$cluster\",job=\"integrations/kubernetes/kube-apiserver\",verb=~\"GET\"}[$__rate_interval]))",
+     "legendFormat": "GET"
+    },
+    {
+     "refId": "B",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "sum(rate(apiserver_request_total{cluster=\"$cluster\",job=\"integrations/kubernetes/kube-apiserver\",verb=~\"LIST\"}[$__rate_interval]))",
+     "legendFormat": "LIST"
+    },
+    {
+     "refId": "C",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "sum(rate(apiserver_request_total{cluster=\"$cluster\",job=\"integrations/kubernetes/kube-apiserver\",verb=~\"WATCH\"}[$__rate_interval]))",
+     "legendFormat": "WATCH"
+    },
+    {
+     "refId": "D",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "sum(rate(apiserver_request_total{cluster=\"$cluster\",job=\"integrations/kubernetes/kube-apiserver\",verb=~\"POST|PUT|PATCH|APPLY|DELETE\"}[$__rate_interval]))",
+     "legendFormat": "Write"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "reqps",
+     "min": 0,
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "lineWidth": 2,
+      "fillOpacity": 0,
+      "showPoints": "never",
+      "spanNulls": 180000,
+      "axisSoftMin": 0
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "GET"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#338ced"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "LIST"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#e76624"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "WATCH"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#00a888"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Write"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#d28e05"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "legend": {
+     "showLegend": true,
+     "displayMode": "list",
+     "placement": "bottom",
+     "calcs": []
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc",
+     "hideZeros": false
+    }
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 8,
+    "x": 0,
+    "y": 5
+   }
+  },
+  {
+   "id": 4,
+   "type": "timeseries",
+   "title": "Slow time (99%) by type",
+   "description": "99 of 100 requests were faster than this. LIST is normally the slowest. Steps are coarse (0.05, 0.1, 0.5, 1, 5 seconds), so read it as a level, not as an exact time.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${ds_metrics}"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "histogram_quantile(0.99, sum by (le) (rate(apiserver_request_duration_seconds_bucket{cluster=\"$cluster\",job=\"integrations/kubernetes/kube-apiserver\",verb=~\"GET\"}[$__rate_interval]))) >= 0",
+     "legendFormat": "GET"
+    },
+    {
+     "refId": "B",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "histogram_quantile(0.99, sum by (le) (rate(apiserver_request_duration_seconds_bucket{cluster=\"$cluster\",job=\"integrations/kubernetes/kube-apiserver\",verb=~\"LIST\"}[$__rate_interval]))) >= 0",
+     "legendFormat": "LIST"
+    },
+    {
+     "refId": "C",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "histogram_quantile(0.99, sum by (le) (rate(apiserver_request_duration_seconds_bucket{cluster=\"$cluster\",job=\"integrations/kubernetes/kube-apiserver\",verb=~\"POST|PUT|PATCH|APPLY|DELETE\"}[$__rate_interval]))) >= 0",
+     "legendFormat": "Write"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "s",
+     "min": 0,
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "lineWidth": 2,
+      "fillOpacity": 0,
+      "showPoints": "never",
+      "spanNulls": 180000,
+      "axisSoftMin": 0
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "GET"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#338ced"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "LIST"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#e76624"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "WATCH"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#00a888"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Write"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#d28e05"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "legend": {
+     "showLegend": true,
+     "displayMode": "list",
+     "placement": "bottom",
+     "calcs": []
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc",
+     "hideZeros": false
+    }
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 8,
+    "x": 8,
+    "y": 5
+   }
+  },
+  {
+   "id": 5,
+   "type": "timeseries",
+   "title": "Failed requests by code",
+   "description": "Answers 500 to 599, and 429 = too many requests at once. Empty is good.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${ds_metrics}"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "sum by (code) (rate(apiserver_request_total{cluster=\"$cluster\",job=\"integrations/kubernetes/kube-apiserver\",code=~\"5..|429\"}[$__rate_interval])) > 0",
+     "legendFormat": "{{code}}"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "reqps",
+     "min": 0,
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "lineWidth": 2,
+      "fillOpacity": 0,
+      "showPoints": "never",
+      "spanNulls": 180000,
+      "axisSoftMin": 0
+     },
+     "noValue": "None"
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "showLegend": true,
+     "displayMode": "list",
+     "placement": "bottom",
+     "calcs": []
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc",
+     "hideZeros": false
+    }
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 8,
+    "x": 16,
+    "y": 5
+   }
+  },
+  {
+   "id": 6,
+   "type": "row",
+   "title": "Database of the cluster (kine)",
+   "collapsed": false,
+   "panels": [],
+   "gridPos": {
+    "h": 1,
+    "w": 24,
+    "x": 0,
+    "y": 13
+   }
+  },
+  {
+   "id": 7,
+   "type": "timeseries",
+   "title": "Queries",
+   "description": "k3s keeps the state of the cluster in a small SQL database instead of etcd. Every change of every object goes through it.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${ds_metrics}"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "sum(rate(kine_sql_time_seconds_count{cluster=\"$cluster\",job=\"integrations/kubernetes/kube-apiserver\"}[$__rate_interval]))",
+     "legendFormat": "Queries"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "ops",
+     "min": 0,
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "lineWidth": 2,
+      "fillOpacity": 0,
+      "showPoints": "never",
+      "spanNulls": 180000,
+      "axisSoftMin": 0
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Queries"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#3987e5"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "legend": {
+     "showLegend": true,
+     "displayMode": "list",
+     "placement": "bottom",
+     "calcs": []
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc",
+     "hideZeros": false
+    }
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 8,
+    "x": 0,
+    "y": 14
+   }
+  },
+  {
+   "id": 8,
+   "type": "timeseries",
+   "title": "Average query time",
+   "description": "Goes up when the disk of the control plane node is busy. Everything in the cluster gets slower with it.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${ds_metrics}"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "sum(rate(kine_sql_time_seconds_sum{cluster=\"$cluster\",job=\"integrations/kubernetes/kube-apiserver\"}[$__rate_interval])) / sum(rate(kine_sql_time_seconds_count{cluster=\"$cluster\",job=\"integrations/kubernetes/kube-apiserver\"}[$__rate_interval]))",
+     "legendFormat": "All queries"
+    },
+    {
+     "refId": "B",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "sum(rate(kine_sql_time_seconds_sum{cluster=\"$cluster\",job=\"integrations/kubernetes/kube-apiserver\",name=\"Insert\"}[$__rate_interval])) / sum(rate(kine_sql_time_seconds_count{cluster=\"$cluster\",job=\"integrations/kubernetes/kube-apiserver\",name=\"Insert\"}[$__rate_interval]))",
+     "legendFormat": "Writes"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "s",
+     "min": 0,
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "lineWidth": 2,
+      "fillOpacity": 0,
+      "showPoints": "never",
+      "spanNulls": 180000,
+      "axisSoftMin": 0
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "All queries"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#3987e5"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Writes"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#9085e9"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "legend": {
+     "showLegend": true,
+     "displayMode": "list",
+     "placement": "bottom",
+     "calcs": []
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc",
+     "hideZeros": false
+    }
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 8,
+    "x": 8,
+    "y": 14
+   }
+  },
+  {
+   "id": 9,
+   "type": "timeseries",
+   "title": "Database size",
+   "description": "Old versions are cleaned up all the time, so it should stay flat. Steady growth = something creates objects without end.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${ds_metrics}"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "max(apiserver_storage_size_bytes{cluster=\"$cluster\",job=\"integrations/kubernetes/kube-apiserver\"})",
+     "legendFormat": "Size"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "bytes",
+     "min": 0,
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "lineWidth": 2,
+      "fillOpacity": 0,
+      "showPoints": "never",
+      "spanNulls": 180000,
+      "axisSoftMin": 0
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Size"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#3987e5"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "legend": {
+     "showLegend": true,
+     "displayMode": "list",
+     "placement": "bottom",
+     "calcs": []
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc",
+     "hideZeros": false
+    }
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 8,
+    "x": 16,
+    "y": 14
+   }
+  },
+  {
+   "id": 10,
+   "type": "row",
+   "title": "Scheduler and controllers",
+   "collapsed": false,
+   "panels": [],
+   "gridPos": {
+    "h": 1,
+    "w": 24,
+    "x": 0,
+    "y": 22
+   }
+  },
+  {
+   "id": 11,
+   "type": "timeseries",
+   "title": "Pods waiting for a node",
+   "description": "Unschedulable = no node fits (not enough CPU or memory, or a rule forbids it). The others are short stops on the way to a node.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${ds_metrics}"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "sum by (queue) (scheduler_pending_pods{cluster=\"$cluster\",job=\"integrations/kubernetes/kube-apiserver\"})",
+     "legendFormat": "{{queue}}"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "min": 0,
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "lineWidth": 2,
+      "fillOpacity": 0,
+      "showPoints": "never",
+      "spanNulls": 180000,
+      "axisSoftMin": 0
+     },
+     "decimals": 0
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "showLegend": true,
+     "displayMode": "list",
+     "placement": "bottom",
+     "calcs": []
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc",
+     "hideZeros": false
+    }
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 0,
+    "y": 23
+   }
+  },
+  {
+   "id": 12,
+   "type": "timeseries",
+   "title": "Work waiting in the controllers",
+   "description": "The 8 fullest queues in this time range. Controllers make reality match what you asked for (Deployments, Services, volumes). Short peaks are normal; a line that stays up means a controller cannot keep up.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${ds_metrics}"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "max by (name) (workqueue_depth{cluster=\"$cluster\",job=\"integrations/kubernetes/kube-apiserver\"}) and on (name) topk(8, max by (name) (max_over_time(workqueue_depth{cluster=\"$cluster\",job=\"integrations/kubernetes/kube-apiserver\"}[$__range] @ end())) > 0)",
+     "legendFormat": "{{name}}"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "min": 0,
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "lineWidth": 2,
+      "fillOpacity": 0,
+      "showPoints": "never",
+      "spanNulls": 180000,
+      "axisSoftMin": 0
+     },
+     "decimals": 0,
+     "noValue": "Nothing waiting"
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "showLegend": true,
+     "displayMode": "list",
+     "placement": "bottom",
+     "calcs": []
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc",
+     "hideZeros": false
+    }
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 12,
+    "y": 23
+   }
+  },
+  {
+   "id": 13,
+   "type": "row",
+   "title": "DNS inside the cluster (CoreDNS)",
+   "collapsed": false,
+   "panels": [],
+   "gridPos": {
+    "h": 1,
+    "w": 24,
+    "x": 0,
+    "y": 31
+   }
+  },
+  {
+   "id": 14,
+   "type": "timeseries",
+   "title": "Lookups by result",
+   "description": "NOERROR = found. NXDOMAIN = no such name: normal, pods try several endings for each name. SERVFAIL and REFUSED = failed.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${ds_metrics}"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "sum by (rcode) (rate(coredns_dns_responses_total{cluster=\"$cluster\"}[$__rate_interval]))",
+     "legendFormat": "{{rcode}}"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "reqps",
+     "min": 0,
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "lineWidth": 2,
+      "fillOpacity": 0,
+      "showPoints": "never",
+      "spanNulls": 180000,
+      "axisSoftMin": 0
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "NOERROR"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "green"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "NXDOMAIN"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "blue"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "SERVFAIL"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "red"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "REFUSED"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "orange"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "legend": {
+     "showLegend": true,
+     "displayMode": "list",
+     "placement": "bottom",
+     "calcs": []
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc",
+     "hideZeros": false
+    }
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 8,
+    "x": 0,
+    "y": 32
+   }
+  },
+  {
+   "id": 15,
+   "type": "timeseries",
+   "title": "Lookup time",
+   "description": "Half of the lookups, and 99 of 100, were faster than this.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${ds_metrics}"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "histogram_quantile(0.5, sum by (le) (rate(coredns_dns_request_duration_seconds_bucket{cluster=\"$cluster\"}[$__rate_interval])))",
+     "legendFormat": "Typical (50%)"
+    },
+    {
+     "refId": "B",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "histogram_quantile(0.99, sum by (le) (rate(coredns_dns_request_duration_seconds_bucket{cluster=\"$cluster\"}[$__rate_interval])))",
+     "legendFormat": "Slow (99%)"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "s",
+     "min": 0,
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "lineWidth": 2,
+      "fillOpacity": 0,
+      "showPoints": "never",
+      "spanNulls": 180000,
+      "axisSoftMin": 0
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Typical (50%)"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#3987e5"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Slow (99%)"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#9085e9"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "legend": {
+     "showLegend": true,
+     "displayMode": "list",
+     "placement": "bottom",
+     "calcs": []
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc",
+     "hideZeros": false
+    }
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 8,
+    "x": 8,
+    "y": 32
+   }
+  },
+  {
+   "id": 16,
+   "type": "timeseries",
+   "title": "Answered from memory",
+   "description": "Share of lookups that CoreDNS answered from its cache, without asking anyone.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${ds_metrics}"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "sum(rate(coredns_cache_hits_total{cluster=\"$cluster\"}[$__rate_interval])) / (sum(rate(coredns_cache_hits_total{cluster=\"$cluster\"}[$__rate_interval])) + sum(rate(coredns_cache_misses_total{cluster=\"$cluster\"}[$__rate_interval])))",
+     "legendFormat": "From memory"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "percentunit",
+     "min": 0,
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "lineWidth": 2,
+      "fillOpacity": 0,
+      "showPoints": "never",
+      "spanNulls": 180000,
+      "axisSoftMin": 0
+     },
+     "max": 1
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "From memory"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#3987e5"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "legend": {
+     "showLegend": true,
+     "displayMode": "list",
+     "placement": "bottom",
+     "calcs": []
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc",
+     "hideZeros": false
+    }
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 8,
+    "x": 16,
+    "y": 32
+   }
+  },
+  {
+   "id": 17,
+   "type": "row",
+   "title": "Certificates",
+   "collapsed": false,
+   "panels": [],
+   "gridPos": {
+    "h": 1,
+    "w": 24,
+    "x": 0,
+    "y": 40
+   }
+  },
+  {
+   "id": 18,
+   "type": "table",
+   "title": "k3s certificates",
+   "description": "The certificates the parts of k3s use to trust each other. They last a year; k3s makes new ones when it starts with less than 120 days left. So a restart of k3s on that node is enough: systemctl restart k3s (on worker nodes: k3s-agent). The CA certificates (10 years) are not listed.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${ds_metrics}"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "min by (node, subject) (k3s_certificate_expiration_seconds{cluster=\"$cluster\",usages!=\"CertSign\"})",
+     "instant": true,
+     "range": false,
+     "format": "table"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "align": "left",
+      "filterable": false,
+      "minWidth": 62,
+      "wrapHeaderText": true,
+      "cellOptions": {
+       "type": "auto",
+       "wrapText": true
+      }
+     },
+     "noValue": "-"
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byRegexp",
+       "options": "/.*/"
+      },
+      "properties": [
+       {
+        "id": "filterable",
+        "value": false
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Ends in"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "s"
+       },
+       {
+        "id": "decimals",
+        "value": 0
+       },
+       {
+        "id": "custom.width",
+        "value": 140
+       },
+       {
+        "id": "custom.cellOptions",
+        "value": {
+         "type": "color-text"
+        }
+       },
+       {
+        "id": "color",
+        "value": {
+         "mode": "thresholds"
+        }
+       },
+       {
+        "id": "thresholds",
+        "value": {
+         "mode": "absolute",
+         "steps": [
+          {
+           "color": "red",
+           "value": null
+          },
+          {
+           "color": "orange",
+           "value": 2592000
+          },
+          {
+           "color": "green",
+           "value": 5184000
+          }
+         ]
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "showHeader": true,
+    "cellHeight": "sm",
+    "footer": {
+     "show": false
+    }
+   },
+   "transformations": [
+    {
+     "id": "organize",
+     "options": {
+      "excludeByName": {
+       "Time": true
+      },
+      "indexByName": {
+       "subject": 0,
+       "node": 1,
+       "Value #A": 2
+      },
+      "renameByName": {
+       "subject": "Certificate",
+       "node": "Node",
+       "Value": "Ends in"
+      }
+     }
+    },
+    {
+     "id": "sortBy",
+     "options": {
+      "sort": [
+       {
+        "field": "Ends in",
+        "desc": false
+       }
+      ]
+     }
+    }
+   ],
+   "gridPos": {
+    "h": 9,
+    "w": 24,
+    "x": 0,
+    "y": 41
+   }
+  }
+ ]
+}

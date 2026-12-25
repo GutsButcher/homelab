@@ -1,0 +1,3402 @@
+{
+ "uid": "team-workloads",
+ "title": "Workloads",
+ "description": "Health, logs, CPU and memory of your applications.",
+ "tags": [
+  "team"
+ ],
+ "editable": false,
+ "timezone": "browser",
+ "schemaVersion": 39,
+ "time": {
+  "from": "now-3h",
+  "to": "now"
+ },
+ "refresh": "1m",
+ "graphTooltip": 1,
+ "links": [
+  {
+   "title": "Clear filters",
+   "type": "link",
+   "icon": "sync",
+   "url": "/d/team-workloads?var-namespace=$__all&var-workload=$__all&var-pod=$__all&var-level=.*&var-search=&var-versions=off&var-graphpick=$__all",
+   "keepTime": true,
+   "includeVars": false,
+   "targetBlank": false,
+   "tooltip": "Show all namespaces, workloads and pods again"
+  },
+  {
+   "title": "Admin",
+   "type": "dashboards",
+   "tags": [
+    "admin"
+   ],
+   "asDropdown": false,
+   "includeVars": true,
+   "keepTime": true,
+   "targetBlank": false,
+   "icon": "external link",
+   "url": "",
+   "tooltip": ""
+  }
+ ],
+ "annotations": {
+  "list": [
+   {
+    "name": "New versions",
+    "datasource": {
+     "type": "prometheus",
+     "uid": "${ds_metrics}"
+    },
+    "enable": true,
+    "hide": true,
+    "iconColor": "blue",
+    "expr": "1000 * kube_replicaset_created{cluster=\"$cluster\",namespace=~\"$namespace\",cluster=~\"${versions:raw}\"} and on (namespace, replicaset) (kube_replicaset_spec_replicas{cluster=\"$cluster\",namespace=~\"$namespace\"} > 0) and on (namespace, replicaset) label_replace(kube_pod_owner{cluster=\"$cluster\",namespace=~\"$namespace\",pod=~\"$pod\",owner_kind=\"ReplicaSet\"}, \"replicaset\", \"$1\", \"owner_name\", \"(.+)\")",
+    "step": "60s",
+    "titleFormat": "New version deployed",
+    "textFormat": "{{replicaset}}",
+    "useValueForTime": true
+   }
+  ]
+ },
+ "templating": {
+  "list": [
+   {
+    "name": "ds_metrics",
+    "type": "datasource",
+    "query": "prometheus",
+    "hide": 2,
+    "current": {}
+   },
+   {
+    "name": "ds_logs",
+    "type": "datasource",
+    "query": "loki",
+    "hide": 2,
+    "current": {}
+   },
+   {
+    "name": "cluster",
+    "label": "Cluster",
+    "type": "query",
+    "datasource": {
+     "type": "prometheus",
+     "uid": "${ds_metrics}"
+    },
+    "query": {
+     "query": "label_values(kube_pod_info, cluster)",
+     "refId": "V"
+    },
+    "definition": "label_values(kube_pod_info, cluster)",
+    "refresh": 2,
+    "regex": "",
+    "multi": false,
+    "includeAll": false,
+    "sort": 1,
+    "hide": 0,
+    "current": {}
+   },
+   {
+    "name": "namespace",
+    "label": "Namespace",
+    "type": "query",
+    "datasource": {
+     "type": "prometheus",
+     "uid": "${ds_metrics}"
+    },
+    "query": {
+     "query": "label_values(kube_pod_info{cluster=\"$cluster\"}, namespace)",
+     "refId": "V"
+    },
+    "definition": "label_values(kube_pod_info{cluster=\"$cluster\"}, namespace)",
+    "refresh": 2,
+    "regex": "",
+    "multi": true,
+    "includeAll": true,
+    "sort": 1,
+    "hide": 0,
+    "current": {
+     "text": [
+      "All"
+     ],
+     "value": [
+      "$__all"
+     ]
+    },
+    "allValue": ".+"
+   },
+   {
+    "name": "workload",
+    "label": "Workload",
+    "type": "query",
+    "datasource": {
+     "type": "prometheus",
+     "uid": "${ds_metrics}"
+    },
+    "query": {
+     "query": "query_result(count by (workload) (max by (namespace, pod, workload) (label_replace(label_replace(label_replace(label_replace(label_join(kube_pod_owner{cluster=\"$cluster\",namespace=~\"$namespace\"}, \"owner\", \"/\", \"owner_kind\", \"owner_name\"), \"workload\", \"$1\", \"pod\", \"(.+)\"), \"workload\", \"$1\", \"owner\", \"[^/]+/(.+)\"), \"workload\", \"$1\", \"owner\", \"ReplicaSet/(.+)-[^-]+\"), \"workload\", \"$1\", \"owner\", \"Job/(.+)-[0-9]{8,}\")) or label_replace(kube_deployment_spec_replicas{cluster=\"$cluster\",namespace=~\"$namespace\"}, \"workload\", \"$1\", \"deployment\", \"(.+)\") or label_replace(kube_statefulset_replicas{cluster=\"$cluster\",namespace=~\"$namespace\"}, \"workload\", \"$1\", \"statefulset\", \"(.+)\") or label_replace(kube_daemonset_status_desired_number_scheduled{cluster=\"$cluster\",namespace=~\"$namespace\"}, \"workload\", \"$1\", \"daemonset\", \"(.+)\") or label_replace(kube_cronjob_info{cluster=\"$cluster\",namespace=~\"$namespace\"}, \"workload\", \"$1\", \"cronjob\", \"(.+)\")))",
+     "refId": "V"
+    },
+    "definition": "query_result(count by (workload) (max by (namespace, pod, workload) (label_replace(label_replace(label_replace(label_replace(label_join(kube_pod_owner{cluster=\"$cluster\",namespace=~\"$namespace\"}, \"owner\", \"/\", \"owner_kind\", \"owner_name\"), \"workload\", \"$1\", \"pod\", \"(.+)\"), \"workload\", \"$1\", \"owner\", \"[^/]+/(.+)\"), \"workload\", \"$1\", \"owner\", \"ReplicaSet/(.+)-[^-]+\"), \"workload\", \"$1\", \"owner\", \"Job/(.+)-[0-9]{8,}\")) or label_replace(kube_deployment_spec_replicas{cluster=\"$cluster\",namespace=~\"$namespace\"}, \"workload\", \"$1\", \"deployment\", \"(.+)\") or label_replace(kube_statefulset_replicas{cluster=\"$cluster\",namespace=~\"$namespace\"}, \"workload\", \"$1\", \"statefulset\", \"(.+)\") or label_replace(kube_daemonset_status_desired_number_scheduled{cluster=\"$cluster\",namespace=~\"$namespace\"}, \"workload\", \"$1\", \"daemonset\", \"(.+)\") or label_replace(kube_cronjob_info{cluster=\"$cluster\",namespace=~\"$namespace\"}, \"workload\", \"$1\", \"cronjob\", \"(.+)\")))",
+    "refresh": 2,
+    "regex": "/workload=\"([^\"]+)\"/",
+    "multi": true,
+    "includeAll": true,
+    "sort": 1,
+    "hide": 0,
+    "current": {
+     "text": [
+      "All"
+     ],
+     "value": [
+      "$__all"
+     ]
+    },
+    "allValue": ".+"
+   },
+   {
+    "name": "pod",
+    "label": "Pod",
+    "type": "query",
+    "datasource": {
+     "type": "prometheus",
+     "uid": "${ds_metrics}"
+    },
+    "query": {
+     "query": "label_values(kube_pod_info{cluster=\"$cluster\",namespace=~\"$namespace\",pod=~\"(${workload:pipe})(-[0-9]+)?(-[bcdfghjklmnpqrstvwxz2456789]{6,10})?(-[bcdfghjklmnpqrstvwxz2456789]{5})?\"}, pod)",
+     "refId": "V"
+    },
+    "definition": "label_values(kube_pod_info{cluster=\"$cluster\",namespace=~\"$namespace\",pod=~\"(${workload:pipe})(-[0-9]+)?(-[bcdfghjklmnpqrstvwxz2456789]{6,10})?(-[bcdfghjklmnpqrstvwxz2456789]{5})?\"}, pod)",
+    "refresh": 2,
+    "regex": "",
+    "multi": true,
+    "includeAll": true,
+    "sort": 1,
+    "hide": 0,
+    "current": {
+     "text": [
+      "All"
+     ],
+     "value": [
+      "$__all"
+     ]
+    },
+    "allValue": "(${workload:pipe})(-[0-9]+)?(-[bcdfghjklmnpqrstvwxz2456789]{6,10})?(-[bcdfghjklmnpqrstvwxz2456789]{5})?"
+   },
+   {
+    "name": "level",
+    "label": "Log level",
+    "type": "custom",
+    "query": "All : .*,Errors : error|critical|fatal,Errors and warnings : error|critical|fatal|warn",
+    "multi": false,
+    "includeAll": false,
+    "hide": 0,
+    "current": {
+     "text": "All",
+     "value": ".*",
+     "selected": true
+    },
+    "options": [
+     {
+      "text": "All",
+      "value": ".*",
+      "selected": true
+     },
+     {
+      "text": "Errors",
+      "value": "error|critical|fatal",
+      "selected": false
+     },
+     {
+      "text": "Errors and warnings",
+      "value": "error|critical|fatal|warn",
+      "selected": false
+     }
+    ]
+   },
+   {
+    "name": "search",
+    "label": "Log search",
+    "type": "textbox",
+    "query": "",
+    "current": {
+     "text": "",
+     "value": ""
+    },
+    "hide": 0
+   },
+   {
+    "name": "versions",
+    "label": "New versions",
+    "description": "Draws a blue line on the graphs at the moment a new version was deployed. Goes back to Off when you change a filter.",
+    "type": "custom",
+    "query": "Off : off,On (${namespace:text} / ${workload:text} / ${pod:text}) : .+|${namespace:text} / ${workload:text} / ${pod:text}",
+    "multi": false,
+    "includeAll": false,
+    "hide": 0,
+    "current": {
+     "text": "Off",
+     "value": "off",
+     "selected": true
+    },
+    "options": [
+     {
+      "text": "Off",
+      "value": "off",
+      "selected": true
+     }
+    ]
+   },
+   {
+    "name": "graphpick",
+    "type": "textbox",
+    "query": "$__all",
+    "current": {
+     "text": "$__all",
+     "value": "$__all"
+    },
+    "hide": 2
+   },
+   {
+    "name": "graphpod",
+    "type": "query",
+    "datasource": {
+     "type": "prometheus",
+     "uid": "${ds_metrics}"
+    },
+    "query": {
+     "query": "query_result(label_replace(label_replace(max by (pod) (last_over_time(kube_pod_info{cluster=\"$cluster\",namespace=~\"$namespace\",pod=~\"$pod\",pod=~\"(${workload:pipe})(-[0-9]+)?(-[bcdfghjklmnpqrstvwxz2456789]{6,10})?(-[bcdfghjklmnpqrstvwxz2456789]{5})?\",pod=\"${graphpick:raw}\"}[$__range])), \"text\", \"$1\", \"pod\", \"(.+)\"), \"value\", \"$1\", \"pod\", \"(.+)\") or on () label_replace(label_replace(vector(1), \"text\", \"All\", \"\", \"\"), \"value\", \"(?!All pods$$).*\", \"\", \"\"))",
+     "refId": "V"
+    },
+    "definition": "query_result(label_replace(label_replace(max by (pod) (last_over_time(kube_pod_info{cluster=\"$cluster\",namespace=~\"$namespace\",pod=~\"$pod\",pod=~\"(${workload:pipe})(-[0-9]+)?(-[bcdfghjklmnpqrstvwxz2456789]{6,10})?(-[bcdfghjklmnpqrstvwxz2456789]{5})?\",pod=\"${graphpick:raw}\"}[$__range])), \"text\", \"$1\", \"pod\", \"(.+)\"), \"value\", \"$1\", \"pod\", \"(.+)\") or on () label_replace(label_replace(vector(1), \"text\", \"All\", \"\", \"\"), \"value\", \"(?!All pods$$).*\", \"\", \"\"))",
+    "refresh": 2,
+    "regex": "/text=\"(?<text>[^\"]+)\".*value=\"(?<value>[^\"]+)\"/",
+    "multi": false,
+    "includeAll": false,
+    "allowCustomValue": false,
+    "skipUrlSync": true,
+    "sort": 0,
+    "hide": 2,
+    "current": {}
+   }
+  ]
+ },
+ "panels": [
+  {
+   "id": 1,
+   "type": "stat",
+   "title": "Apps down",
+   "description": "Deployments, StatefulSets and DaemonSets with fewer ready pods than they should have. 0 is good. To see which ones, open the Workloads row at the bottom. Follows the workload filter, not the pod filter.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${ds_metrics}"
+   },
+   "gridPos": {
+    "h": 4,
+    "w": 4,
+    "x": 0,
+    "y": 0
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "sum((clamp_max(max by (namespace, workload, type) (label_replace(label_replace(label_replace(label_join({__name__=~\"kube_deployment_status_replicas_available|kube_statefulset_status_replicas_ready|kube_daemonset_status_number_ready\",cluster=\"$cluster\",namespace=~\"$namespace\",deployment=~\"$workload|\",statefulset=~\"$workload|\",daemonset=~\"$workload|\"}, \"workload\", \"\", \"deployment\", \"statefulset\", \"daemonset\"), \"type\", \"Deployment\", \"deployment\", \".+\"), \"type\", \"StatefulSet\", \"statefulset\", \".+\"), \"type\", \"DaemonSet\", \"daemonset\", \".+\")) / (max by (namespace, workload, type) (label_replace(label_replace(label_replace(label_join({__name__=~\"kube_deployment_spec_replicas|kube_statefulset_replicas|kube_daemonset_status_desired_number_scheduled\",cluster=\"$cluster\",namespace=~\"$namespace\",deployment=~\"$workload|\",statefulset=~\"$workload|\",daemonset=~\"$workload|\"}, \"workload\", \"\", \"deployment\", \"statefulset\", \"daemonset\"), \"type\", \"Deployment\", \"deployment\", \".+\"), \"type\", \"StatefulSet\", \"statefulset\", \".+\"), \"type\", \"DaemonSet\", \"daemonset\", \".+\")) > 0), 1) or (max by (namespace, workload, type) (label_replace(label_replace(label_replace(label_join({__name__=~\"kube_deployment_spec_replicas|kube_statefulset_replicas|kube_daemonset_status_desired_number_scheduled\",cluster=\"$cluster\",namespace=~\"$namespace\",deployment=~\"$workload|\",statefulset=~\"$workload|\",daemonset=~\"$workload|\"}, \"workload\", \"\", \"deployment\", \"statefulset\", \"daemonset\"), \"type\", \"Deployment\", \"deployment\", \".+\"), \"type\", \"StatefulSet\", \"statefulset\", \".+\"), \"type\", \"DaemonSet\", \"daemonset\", \".+\")) == 0) + 3) < bool 1)",
+     "instant": true,
+     "range": false,
+     "format": "time_series"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "decimals": 0,
+     "color": {
+      "mode": "thresholds"
+     },
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       },
+       {
+        "color": "red",
+        "value": 1
+       }
+      ]
+     },
+     "noValue": "No data"
+    },
+    "overrides": []
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "colorMode": "value",
+    "graphMode": "none",
+    "justifyMode": "center",
+    "textMode": "value"
+   }
+  },
+  {
+   "id": 2,
+   "type": "stat",
+   "title": "Pods not ready",
+   "description": "Pods that should be serving but are not. Finished jobs are not counted.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${ds_metrics}"
+   },
+   "gridPos": {
+    "h": 4,
+    "w": 4,
+    "x": 4,
+    "y": 0
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "sum((max by (namespace, pod) (kube_pod_status_ready{cluster=\"$cluster\",namespace=~\"$namespace\",pod=~\"$pod\",condition=\"true\"}) == bool 0) and on (namespace, pod) (kube_pod_status_phase{cluster=\"$cluster\",namespace=~\"$namespace\",pod=~\"$pod\",phase=~\"Running|Pending|Unknown\"} == 1)) or 0 * count(kube_pod_info{cluster=\"$cluster\",namespace=~\"$namespace\",pod=~\"$pod\"})",
+     "instant": true,
+     "range": false,
+     "format": "time_series"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "decimals": 0,
+     "color": {
+      "mode": "thresholds"
+     },
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       },
+       {
+        "color": "red",
+        "value": 1
+       }
+      ]
+     },
+     "noValue": "No data"
+    },
+    "overrides": []
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "colorMode": "value",
+    "graphMode": "none",
+    "justifyMode": "center",
+    "textMode": "value"
+   }
+  },
+  {
+   "id": 3,
+   "type": "stat",
+   "title": "Failed jobs",
+   "description": "Cron jobs whose last run failed, and one-off jobs that failed. Follows the workload filter, not the pod filter.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${ds_metrics}"
+   },
+   "gridPos": {
+    "h": 4,
+    "w": 4,
+    "x": 8,
+    "y": 0
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "sum((sum by (namespace, workload, type) ((label_replace(label_replace(max by (namespace, cronjob) (kube_cronjob_status_active{cluster=\"$cluster\",namespace=~\"$namespace\",cronjob=~\"$workload\"}), \"workload\", \"$1\", \"cronjob\", \"(.+)\"), \"type\", \"CronJob\", \"\", \"\") > 0) * 0 + 2 or (label_replace(label_replace(max by (namespace, cronjob) (kube_cronjob_status_last_successful_time{cluster=\"$cluster\",namespace=~\"$namespace\",cronjob=~\"$workload\"}), \"workload\", \"$1\", \"cronjob\", \"(.+)\"), \"type\", \"CronJob\", \"\", \"\") >= label_replace(label_replace(max by (namespace, cronjob) (kube_cronjob_status_last_schedule_time{cluster=\"$cluster\",namespace=~\"$namespace\",cronjob=~\"$workload\"}), \"workload\", \"$1\", \"cronjob\", \"(.+)\"), \"type\", \"CronJob\", \"\", \"\")) * 0 + 1 or label_replace(label_replace(max by (namespace, cronjob) (kube_cronjob_status_last_schedule_time{cluster=\"$cluster\",namespace=~\"$namespace\",cronjob=~\"$workload\"}), \"workload\", \"$1\", \"cronjob\", \"(.+)\"), \"type\", \"CronJob\", \"\", \"\") * 0 - 1) or sum by (namespace, workload, type) ((label_replace(label_replace(max by (namespace, job_name) (kube_job_failed{cluster=\"$cluster\",namespace=~\"$namespace\",job_name=~\"$workload\",condition=\"true\"} and on (namespace, job_name) kube_job_owner{cluster=\"$cluster\",namespace=~\"$namespace\",owner_kind!=\"CronJob\"}), \"workload\", \"$1\", \"job_name\", \"(.+)\"), \"type\", \"Job\", \"\", \"\") == 1) * 0 - 1 or (label_replace(label_replace(max by (namespace, job_name) (kube_job_complete{cluster=\"$cluster\",namespace=~\"$namespace\",job_name=~\"$workload\",condition=\"true\"} and on (namespace, job_name) kube_job_owner{cluster=\"$cluster\",namespace=~\"$namespace\",owner_kind!=\"CronJob\"}), \"workload\", \"$1\", \"job_name\", \"(.+)\"), \"type\", \"Job\", \"\", \"\") == 1) * 1 or (label_replace(label_replace(max by (namespace, job_name) (kube_job_status_active{cluster=\"$cluster\",namespace=~\"$namespace\",job_name=~\"$workload\"} and on (namespace, job_name) kube_job_owner{cluster=\"$cluster\",namespace=~\"$namespace\",owner_kind!=\"CronJob\"}), \"workload\", \"$1\", \"job_name\", \"(.+)\"), \"type\", \"Job\", \"\", \"\") > 0) * 0 + 2)) < bool 0) or 0 * count(kube_pod_info{cluster=\"$cluster\",namespace=~\"$namespace\",pod=~\"$pod\"})",
+     "instant": true,
+     "range": false,
+     "format": "time_series"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "decimals": 0,
+     "color": {
+      "mode": "thresholds"
+     },
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       },
+       {
+        "color": "red",
+        "value": 1
+       }
+      ]
+     },
+     "noValue": "No data"
+    },
+    "overrides": []
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "colorMode": "value",
+    "graphMode": "none",
+    "justifyMode": "center",
+    "textMode": "value"
+   }
+  },
+  {
+   "id": 4,
+   "type": "stat",
+   "title": "Restarts",
+   "description": "Container restarts in the selected time range.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${ds_metrics}"
+   },
+   "gridPos": {
+    "h": 4,
+    "w": 4,
+    "x": 12,
+    "y": 0
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "sum(round(sum by (namespace, pod) (increase(kube_pod_container_status_restarts_total{cluster=\"$cluster\",namespace=~\"$namespace\",pod=~\"$pod\"}[$__range])))) or 0 * count(kube_pod_info{cluster=\"$cluster\",namespace=~\"$namespace\",pod=~\"$pod\"})",
+     "instant": true,
+     "range": false,
+     "format": "time_series"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "decimals": 0,
+     "color": {
+      "mode": "thresholds"
+     },
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       },
+       {
+        "color": "orange",
+        "value": 1
+       },
+       {
+        "color": "red",
+        "value": 5
+       }
+      ]
+     },
+     "noValue": "No data"
+    },
+    "overrides": []
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "colorMode": "value",
+    "graphMode": "none",
+    "justifyMode": "center",
+    "textMode": "value"
+   }
+  },
+  {
+   "id": 5,
+   "type": "stat",
+   "title": "Memory kills",
+   "description": "Containers stopped in the selected time range because they went over their memory limit. Raise the limit or fix the leak.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${ds_metrics}"
+   },
+   "gridPos": {
+    "h": 4,
+    "w": 4,
+    "x": 16,
+    "y": 0
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "count(max by (namespace, pod, container) (max_over_time(kube_pod_container_status_last_terminated_timestamp{cluster=\"$cluster\",namespace=~\"$namespace\",pod=~\"$pod\"}[$__range])) > (time() - $__range_s) and on (namespace, pod, container) max_over_time(kube_pod_container_status_last_terminated_reason{cluster=\"$cluster\",namespace=~\"$namespace\",pod=~\"$pod\",reason=\"OOMKilled\"}[$__range])) or 0 * count(kube_pod_info{cluster=\"$cluster\",namespace=~\"$namespace\",pod=~\"$pod\"})",
+     "instant": true,
+     "range": false,
+     "format": "time_series"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "decimals": 0,
+     "color": {
+      "mode": "thresholds"
+     },
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       },
+       {
+        "color": "red",
+        "value": 1
+       }
+      ]
+     },
+     "noValue": "No data"
+    },
+    "overrides": []
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "colorMode": "value",
+    "graphMode": "none",
+    "justifyMode": "center",
+    "textMode": "value"
+   }
+  },
+  {
+   "id": 6,
+   "type": "stat",
+   "title": "Memory / limit",
+   "description": "Only the one pod closest to its memory limit. At 100% it gets killed. Click it to see that pod. Pods without a limit are not counted. All pods are in the table below.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${ds_metrics}"
+   },
+   "gridPos": {
+    "h": 4,
+    "w": 4,
+    "x": 20,
+    "y": 0
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "topk(1, max by (namespace, pod) (max by (namespace, pod, container) (container_memory_working_set_bytes{cluster=\"$cluster\",namespace=~\"$namespace\",pod=~\"$pod\",container!=\"\"}) / on (namespace, pod, container) (max by (namespace, pod, container) (kube_pod_container_resource_limits{cluster=\"$cluster\",namespace=~\"$namespace\",pod=~\"$pod\",resource=\"memory\"}) > 0)))",
+     "instant": true,
+     "range": false,
+     "format": "time_series",
+     "legendFormat": "{{pod}}"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "percentunit",
+     "decimals": 0,
+     "color": {
+      "mode": "thresholds"
+     },
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       },
+       {
+        "color": "orange",
+        "value": 0.8
+       },
+       {
+        "color": "red",
+        "value": 0.9
+       }
+      ]
+     },
+     "noValue": "No data",
+     "links": [
+      {
+       "title": "Show only this pod",
+       "url": "/d/team-workloads?var-namespace=${__field.labels.namespace}&var-pod=${__field.labels.pod}&${cluster:queryparam}&${level:queryparam}&${search:queryparam}&${__url_time_range}&var-graphpick=$__all"
+      }
+     ]
+    },
+    "overrides": []
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "colorMode": "value",
+    "graphMode": "none",
+    "justifyMode": "center",
+    "textMode": "value_and_name",
+    "text": {
+     "titleSize": 12,
+     "valueSize": 42
+    }
+   }
+  },
+  {
+   "id": 8,
+   "type": "table",
+   "title": "Pods (click a pod to see only its logs and usage)",
+   "description": "One line per pod, problems first. \"Last stop\" is why the container stopped the last time: OOMKilled = went over its memory limit, Error = the application exited. Memory is the same number kubectl top shows. Request = reserved for the pod, limit = the most it may use, none = not set (or not on every container).",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${ds_metrics}"
+   },
+   "gridPos": {
+    "h": 11,
+    "w": 24,
+    "x": 0,
+    "y": 4
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "topk by (namespace, pod) (1, max by (namespace, pod, status) (label_replace({__name__=~\"kube_pod_container_status_waiting_reason|kube_pod_init_container_status_waiting_reason\",cluster=\"$cluster\",namespace=~\"$namespace\",pod=~\"$pod\",reason=~\"CrashLoopBackOff|ImagePullBackOff|ErrImagePull|InvalidImageName|CreateContainerConfigError|CreateContainerError|RunContainerError|Error|OOMKilled\"} == 1, \"status\", \"$1\", \"reason\", \"(.+)\")) * 4 or on (namespace, pod) max by (namespace, pod, status) (label_replace({__name__=~\"kube_pod_container_status_waiting_reason|kube_pod_init_container_status_waiting_reason\",cluster=\"$cluster\",namespace=~\"$namespace\",pod=~\"$pod\"} == 1, \"status\", \"$1\", \"reason\", \"(.+)\")) * 2 or on (namespace, pod) max by (namespace, pod, status) (label_replace(kube_pod_status_phase{cluster=\"$cluster\",namespace=~\"$namespace\",pod=~\"$pod\",phase=~\"Failed|Unknown\"} == 1, \"status\", \"$1\", \"phase\", \"(.+)\")) * 3 or on (namespace, pod) max by (namespace, pod, status) (label_replace(kube_pod_status_phase{cluster=\"$cluster\",namespace=~\"$namespace\",pod=~\"$pod\",phase=\"Pending\"} == 1, \"status\", \"$1\", \"phase\", \"(.+)\")) * 3 or on (namespace, pod) max by (namespace, pod, status) (label_replace((kube_pod_status_ready{cluster=\"$cluster\",namespace=~\"$namespace\",pod=~\"$pod\",condition=\"true\"} == 0) and on (namespace, pod) (kube_pod_status_phase{cluster=\"$cluster\",namespace=~\"$namespace\",pod=~\"$pod\",phase=\"Running\"} == 1), \"status\", \"Not ready\", \"\", \"\")) * 0 + 2 or on (namespace, pod) max by (namespace, pod, status) (label_replace(kube_pod_status_phase{cluster=\"$cluster\",namespace=~\"$namespace\",pod=~\"$pod\",phase=\"Running\"} == 1, \"status\", \"$1\", \"phase\", \"(.+)\")) or on (namespace, pod) max by (namespace, pod, status) (label_replace(kube_pod_status_phase{cluster=\"$cluster\",namespace=~\"$namespace\",pod=~\"$pod\",phase=\"Succeeded\"} == 1, \"status\", \"Completed\", \"\", \"\")) * 0)",
+     "instant": true,
+     "range": false,
+     "format": "table"
+    },
+    {
+     "refId": "B",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "round(sum by (namespace, pod) (increase(kube_pod_container_status_restarts_total{cluster=\"$cluster\",namespace=~\"$namespace\",pod=~\"$pod\"}[$__range])))",
+     "instant": true,
+     "range": false,
+     "format": "table"
+    },
+    {
+     "refId": "C",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "topk by (namespace, pod) (1, max by (namespace, pod, reason) (kube_pod_container_status_last_terminated_reason{cluster=\"$cluster\",namespace=~\"$namespace\",pod=~\"$pod\"} == 1))",
+     "instant": true,
+     "range": false,
+     "format": "table"
+    },
+    {
+     "refId": "D",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "time() - max by (namespace, pod) (kube_pod_start_time{cluster=\"$cluster\",namespace=~\"$namespace\",pod=~\"$pod\"})",
+     "instant": true,
+     "range": false,
+     "format": "table"
+    },
+    {
+     "refId": "E",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "1000 * sum by (namespace, pod) (rate(container_cpu_usage_seconds_total{cluster=\"$cluster\",namespace=~\"$namespace\",pod=~\"$pod\",container!=\"\"}[$__rate_interval]))",
+     "instant": true,
+     "range": false,
+     "format": "table"
+    },
+    {
+     "refId": "F",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "sum by (namespace, pod) (max by (namespace, pod, container) (container_memory_working_set_bytes{cluster=\"$cluster\",namespace=~\"$namespace\",pod=~\"$pod\",container!=\"\"}))",
+     "instant": true,
+     "range": false,
+     "format": "table"
+    },
+    {
+     "refId": "G",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "max by (namespace, pod) (max by (namespace, pod, container) (container_memory_working_set_bytes{cluster=\"$cluster\",namespace=~\"$namespace\",pod=~\"$pod\",container!=\"\"}) / on (namespace, pod, container) (max by (namespace, pod, container) (kube_pod_container_resource_limits{cluster=\"$cluster\",namespace=~\"$namespace\",pod=~\"$pod\",resource=\"memory\"}) > 0))",
+     "instant": true,
+     "range": false,
+     "format": "table"
+    },
+    {
+     "refId": "H",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "1000 * sum by (namespace, pod) (max by (namespace, pod, container) (kube_pod_container_resource_requests{cluster=\"$cluster\",namespace=~\"$namespace\",pod=~\"$pod\",resource=\"cpu\"}))",
+     "instant": true,
+     "range": false,
+     "format": "table"
+    },
+    {
+     "refId": "I",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "1000 * (sum by (namespace, pod) (max by (namespace, pod, container) (kube_pod_container_resource_limits{cluster=\"$cluster\",namespace=~\"$namespace\",pod=~\"$pod\",resource=\"cpu\"})) and on (namespace, pod) (count by (namespace, pod) (max by (namespace, pod, container) (kube_pod_container_resource_limits{cluster=\"$cluster\",namespace=~\"$namespace\",pod=~\"$pod\",resource=\"cpu\"})) == count by (namespace, pod) (max by (namespace, pod, container) (kube_pod_container_info{cluster=\"$cluster\",namespace=~\"$namespace\",pod=~\"$pod\"}))))",
+     "instant": true,
+     "range": false,
+     "format": "table"
+    },
+    {
+     "refId": "J",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "sum by (namespace, pod) (max by (namespace, pod, container) (kube_pod_container_resource_requests{cluster=\"$cluster\",namespace=~\"$namespace\",pod=~\"$pod\",resource=\"memory\"}))",
+     "instant": true,
+     "range": false,
+     "format": "table"
+    },
+    {
+     "refId": "K",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "sum by (namespace, pod) (max by (namespace, pod, container) (kube_pod_container_resource_limits{cluster=\"$cluster\",namespace=~\"$namespace\",pod=~\"$pod\",resource=\"memory\"})) and on (namespace, pod) (count by (namespace, pod) (max by (namespace, pod, container) (kube_pod_container_resource_limits{cluster=\"$cluster\",namespace=~\"$namespace\",pod=~\"$pod\",resource=\"memory\"})) == count by (namespace, pod) (max by (namespace, pod, container) (kube_pod_container_info{cluster=\"$cluster\",namespace=~\"$namespace\",pod=~\"$pod\"})))",
+     "instant": true,
+     "range": false,
+     "format": "table"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "align": "left",
+      "filterable": false,
+      "minWidth": 62,
+      "wrapHeaderText": true,
+      "cellOptions": {
+       "type": "auto",
+       "wrapText": true
+      }
+     },
+     "noValue": "-"
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byRegexp",
+       "options": "/.*/"
+      },
+      "properties": [
+       {
+        "id": "filterable",
+        "value": false
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Status"
+      },
+      "properties": [
+       {
+        "id": "mappings",
+        "value": [
+         {
+          "type": "value",
+          "options": {
+           "CrashLoopBackOff": {
+            "color": "red",
+            "index": 0
+           },
+           "ImagePullBackOff": {
+            "color": "red",
+            "index": 1
+           },
+           "ErrImagePull": {
+            "color": "red",
+            "index": 2
+           },
+           "InvalidImageName": {
+            "color": "red",
+            "index": 3
+           },
+           "CreateContainerConfigError": {
+            "color": "red",
+            "index": 4
+           },
+           "CreateContainerError": {
+            "color": "red",
+            "index": 5
+           },
+           "RunContainerError": {
+            "color": "red",
+            "index": 6
+           },
+           "Error": {
+            "color": "red",
+            "index": 7
+           },
+           "OOMKilled": {
+            "color": "red",
+            "index": 8
+           },
+           "Failed": {
+            "color": "red",
+            "index": 9
+           },
+           "Unknown": {
+            "color": "red",
+            "index": 10
+           },
+           "Pending": {
+            "color": "orange",
+            "index": 11
+           },
+           "Not ready": {
+            "color": "orange",
+            "index": 12
+           },
+           "ContainerCreating": {
+            "color": "orange",
+            "index": 13
+           },
+           "PodInitializing": {
+            "color": "orange",
+            "index": 14
+           },
+           "Running": {
+            "color": "green",
+            "index": 15
+           },
+           "Completed": {
+            "color": "text",
+            "index": 16
+           }
+          }
+         }
+        ]
+       },
+       {
+        "id": "custom.width",
+        "value": 145
+       },
+       {
+        "id": "custom.cellOptions",
+        "value": {
+         "type": "color-text",
+         "wrapText": true
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Pod"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 280
+       },
+       {
+        "id": "links",
+        "value": [
+         {
+          "title": "Show only ${__value.text}",
+          "url": "/d/team-workloads?var-namespace=${__data.fields.Namespace}&${workload:queryparam}&var-pod=${__value.raw}&${cluster:queryparam}&${level:queryparam}&${search:queryparam}&${__url_time_range}&var-graphpick=$__all"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Namespace"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 100
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Restarts"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 76
+       },
+       {
+        "id": "decimals",
+        "value": 0
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Last stop"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 86
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Age"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "s"
+       },
+       {
+        "id": "decimals",
+        "value": 0
+       },
+       {
+        "id": "custom.width",
+        "value": 74
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "CPU"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "suffix: m"
+       },
+       {
+        "id": "decimals",
+        "value": 0
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Memory"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "bytes"
+       },
+       {
+        "id": "decimals",
+        "value": 0
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "CPU request"
+      },
+      "properties": [
+       {
+        "id": "noValue",
+        "value": "none"
+       },
+       {
+        "id": "unit",
+        "value": "suffix: m"
+       },
+       {
+        "id": "decimals",
+        "value": 0
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "CPU limit"
+      },
+      "properties": [
+       {
+        "id": "noValue",
+        "value": "none"
+       },
+       {
+        "id": "unit",
+        "value": "suffix: m"
+       },
+       {
+        "id": "decimals",
+        "value": 0
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Memory request"
+      },
+      "properties": [
+       {
+        "id": "noValue",
+        "value": "none"
+       },
+       {
+        "id": "unit",
+        "value": "bytes"
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Memory limit"
+      },
+      "properties": [
+       {
+        "id": "noValue",
+        "value": "none"
+       },
+       {
+        "id": "unit",
+        "value": "bytes"
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Memory / limit"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "percentunit"
+       },
+       {
+        "id": "decimals",
+        "value": 0
+       },
+       {
+        "id": "thresholds",
+        "value": {
+         "mode": "absolute",
+         "steps": [
+          {
+           "color": "green",
+           "value": null
+          },
+          {
+           "color": "orange",
+           "value": 0.8
+          },
+          {
+           "color": "red",
+           "value": 0.9
+          }
+         ]
+        }
+       },
+       {
+        "id": "color",
+        "value": {
+         "mode": "thresholds"
+        }
+       },
+       {
+        "id": "custom.cellOptions",
+        "value": {
+         "type": "color-text"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "showHeader": true,
+    "cellHeight": "sm",
+    "footer": {
+     "show": false
+    }
+   },
+   "transformations": [
+    {
+     "id": "merge",
+     "options": {}
+    },
+    {
+     "id": "filterByValue",
+     "options": {
+      "type": "include",
+      "match": "any",
+      "filters": [
+       {
+        "fieldName": "status",
+        "config": {
+         "id": "isNotNull",
+         "options": {}
+        }
+       }
+      ]
+     }
+    },
+    {
+     "id": "sortBy",
+     "options": {
+      "sort": [
+       {
+        "field": "Value #A",
+        "desc": true
+       }
+      ]
+     }
+    },
+    {
+     "id": "organize",
+     "options": {
+      "excludeByName": {
+       "Time": true,
+       "Value #A": true,
+       "Value #C": true
+      },
+      "indexByName": {
+       "pod": 0,
+       "namespace": 1,
+       "status": 2,
+       "Value #B": 3,
+       "reason": 4,
+       "Value #D": 5,
+       "Value #E": 6,
+       "Value #H": 7,
+       "Value #I": 8,
+       "Value #F": 9,
+       "Value #J": 10,
+       "Value #K": 11,
+       "Value #G": 12
+      },
+      "renameByName": {
+       "pod": "Pod",
+       "namespace": "Namespace",
+       "status": "Status",
+       "Value #B": "Restarts",
+       "reason": "Last stop",
+       "Value #D": "Age",
+       "Value #E": "CPU",
+       "Value #F": "Memory",
+       "Value #G": "Memory / limit",
+       "Value #H": "CPU request",
+       "Value #I": "CPU limit",
+       "Value #J": "Memory request",
+       "Value #K": "Memory limit"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": 9,
+   "type": "row",
+   "title": "Logs",
+   "collapsed": false,
+   "gridPos": {
+    "h": 1,
+    "w": 24,
+    "x": 0,
+    "y": 15
+   },
+   "panels": []
+  },
+  {
+   "id": 10,
+   "type": "logs",
+   "title": "Logs",
+   "description": "Newest first, up to 1000 lines. Pick a pod above, or use the log level and log search boxes. Click a line for all its details.",
+   "datasource": {
+    "type": "loki",
+    "uid": "${ds_logs}"
+   },
+   "gridPos": {
+    "h": 16,
+    "w": 24,
+    "x": 0,
+    "y": 16
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "loki",
+      "uid": "${ds_logs}"
+     },
+     "expr": "{cluster=\"$cluster\",namespace=~\"$namespace\",container!=\"\"} | pod=~\"$pod\" | detected_level=~\"$level\" |~ `(?i)${search:regex}`",
+     "maxLines": 1000
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {},
+    "overrides": []
+   },
+   "options": {
+    "showTime": true,
+    "wrapLogMessage": true,
+    "sortOrder": "Descending",
+    "enableLogDetails": true,
+    "dedupStrategy": "none",
+    "showLabels": false,
+    "showCommonLabels": false,
+    "prettifyLogMessage": false,
+    "displayedFields": [
+     "pod",
+     "___LOG_LINE_BODY___"
+    ]
+   }
+  },
+  {
+   "id": 11,
+   "type": "timeseries",
+   "title": "Log lines by level",
+   "description": "Uses the log level and log search boxes at the top.",
+   "datasource": {
+    "type": "loki",
+    "uid": "${ds_logs}"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 10,
+    "x": 0,
+    "y": 32
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "loki",
+      "uid": "${ds_logs}"
+     },
+     "expr": "sum by (detected_level) (count_over_time({cluster=\"$cluster\",namespace=~\"$namespace\",container!=\"\"} | pod=~\"$pod\" | detected_level=~\"$level\" |~ `(?i)${search:regex}` [$__auto]))",
+     "legendFormat": "{{detected_level}}"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "min": 0,
+     "color": {
+      "mode": "palette-classic-by-name"
+     },
+     "custom": {
+      "lineWidth": 0,
+      "fillOpacity": 80,
+      "showPoints": "never",
+      "spanNulls": 180000,
+      "axisSoftMin": 0,
+      "drawStyle": "bars",
+      "stacking": {
+       "mode": "normal"
+      }
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "critical"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "dark-red"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "fatal"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "dark-red"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "error"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "red"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "warn"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "orange"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "info"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "blue"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "debug"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "purple"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "trace"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "purple"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "unknown"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "text"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom",
+     "calcs": []
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc",
+     "hideZeros": false
+    }
+   },
+   "maxDataPoints": 60
+  },
+  {
+   "id": 12,
+   "type": "logs",
+   "title": "Kubernetes warnings (empty = good)",
+   "description": "What Kubernetes itself reports: image cannot be pulled, no room to start, health check failing, container crashing. Look here when a pod has no logs.",
+   "datasource": {
+    "type": "loki",
+    "uid": "${ds_logs}"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 14,
+    "x": 10,
+    "y": 32
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "loki",
+      "uid": "${ds_logs}"
+     },
+     "expr": "{cluster=\"$cluster\",namespace=~\"$namespace\",job=\"integrations/kubernetes/eventhandler\",level=\"Warning\"} | name=~\"$pod\" | logfmt msg | line_format `{{.reason}} | {{.name}} | {{.msg}}`",
+     "maxLines": 200
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "noValue": "No warnings"
+    },
+    "overrides": []
+   },
+   "options": {
+    "showTime": true,
+    "wrapLogMessage": true,
+    "sortOrder": "Descending",
+    "enableLogDetails": true,
+    "dedupStrategy": "none",
+    "showLabels": false,
+    "showCommonLabels": false,
+    "prettifyLogMessage": false
+   }
+  },
+  {
+   "id": 13,
+   "type": "row",
+   "title": "CPU and memory",
+   "collapsed": false,
+   "gridPos": {
+    "h": 1,
+    "w": 24,
+    "x": 0,
+    "y": 40
+   },
+   "panels": []
+  },
+  {
+   "id": 14,
+   "type": "timeseries",
+   "title": "CPU by pod: ${graphpod:text}",
+   "description": "In millicores, as in the manifest: 100 m = a tenth of one CPU core. Requests and limits are in the Pods table. Click a pod name to see only that pod in all graphs of this section, All pods to go back.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${ds_metrics}"
+   },
+   "gridPos": {
+    "h": 9,
+    "w": 17,
+    "x": 0,
+    "y": 41
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "label_replace(label_replace((1000 * sum by (namespace, pod) (rate(container_cpu_usage_seconds_total{cluster=\"$cluster\",namespace=~\"$namespace\",pod=~\"$pod\",container!=\"\"}[$__rate_interval]))) and on (namespace, pod) (kube_pod_info{cluster=\"$cluster\",namespace=~\"$namespace\",pod=~\"$pod\"} @ end() or (last_over_time(kube_pod_info{cluster=\"$cluster\",namespace=~\"$namespace\",pod=~\"$pod\"}[$__range] @ end()) unless on () kube_pod_info{cluster=\"$cluster\",namespace=~\"$namespace\",pod=~\"$pod\"} @ end())), \"id\", \"$1\", \"pod\", \"(.+)\"), \"colour\", \"$1\", \"pod\", \"(.+)\")",
+     "legendFormat": "{{pod}}"
+    },
+    {
+     "refId": "B",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "label_replace(label_replace(label_replace(sum((1000 * sum by (namespace, pod) (rate(container_cpu_usage_seconds_total{cluster=\"$cluster\",namespace=~\"$namespace\",pod=~\"$pod\",container!=\"\"}[$__rate_interval]))) and on (namespace, pod) (kube_pod_info{cluster=\"$cluster\",namespace=~\"$namespace\",pod=~\"$pod\"} @ end() or (last_over_time(kube_pod_info{cluster=\"$cluster\",namespace=~\"$namespace\",pod=~\"$pod\"}[$__range] @ end()) unless on () kube_pod_info{cluster=\"$cluster\",namespace=~\"$namespace\",pod=~\"$pod\"} @ end()))) and on () (count((1000 * sum by (namespace, pod) (rate(container_cpu_usage_seconds_total{cluster=\"$cluster\",namespace=~\"$namespace\",pod=~\"$pod\",container!=\"\"}[$__rate_interval]))) and on (namespace, pod) (kube_pod_info{cluster=\"$cluster\",namespace=~\"$namespace\",pod=~\"$pod\"} @ end() or (last_over_time(kube_pod_info{cluster=\"$cluster\",namespace=~\"$namespace\",pod=~\"$pod\"}[$__range] @ end()) unless on () kube_pod_info{cluster=\"$cluster\",namespace=~\"$namespace\",pod=~\"$pod\"} @ end()))) > 1), \"pod\", \"All pods\", \"\", \"\"), \"id\", \"$$__all\", \"\", \"\"), \"colour\", \"$1\", \"pod\", \"(.+)\")",
+     "legendFormat": "All pods"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "suffix: m",
+     "min": 0,
+     "color": {
+      "mode": "palette-classic-by-name"
+     },
+     "custom": {
+      "lineWidth": 2,
+      "fillOpacity": 0,
+      "showPoints": "never",
+      "spanNulls": 180000,
+      "axisSoftMin": 0
+     },
+     "links": [
+      {
+       "title": "Show only ${__field.labels.pod}",
+       "url": "/d/team-workloads?var-namespace=${__field.labels.namespace}&${workload:queryparam}&var-pod=${__field.labels.pod}&${cluster:queryparam}&${level:queryparam}&${search:queryparam}&${__url_time_range}&var-graphpick=$__all"
+      }
+     ],
+     "decimals": 0
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "showLegend": false,
+     "displayMode": "list",
+     "placement": "bottom",
+     "calcs": []
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc",
+     "hideZeros": false
+    }
+   },
+   "transformations": [
+    {
+     "id": "filterFieldsByName",
+     "options": {
+      "include": {
+       "pattern": "/^(Time|${graphpod:raw})$/"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": 15,
+   "type": "table",
+   "title": "Pods (click a name)",
+   "description": "Same colours as the lines. Max = highest value in the selected time range. Click a name to see only that pod in the graphs, All pods to go back.",
+   "datasource": {
+    "type": "datasource",
+    "uid": "-- Dashboard --"
+   },
+   "gridPos": {
+    "h": 9,
+    "w": 7,
+    "x": 17,
+    "y": 41
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "datasource",
+      "uid": "-- Dashboard --"
+     },
+     "panelId": 14,
+     "withTransforms": false
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "noValue": "-",
+     "custom": {
+      "align": "left",
+      "filterable": false,
+      "cellOptions": {
+       "type": "auto"
+      }
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byRegexp",
+       "options": "/.*/"
+      },
+      "properties": [
+       {
+        "id": "filterable",
+        "value": false
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "colour"
+      },
+      "properties": [
+       {
+        "id": "displayName",
+        "value": " "
+       },
+       {
+        "id": "color",
+        "value": {
+         "mode": "palette-classic-by-name"
+        }
+       },
+       {
+        "id": "custom.cellOptions",
+        "value": {
+         "type": "pill"
+        }
+       },
+       {
+        "id": "custom.width",
+        "value": 50
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Pod"
+      },
+      "properties": [
+       {
+        "id": "custom.cellOptions",
+        "value": {
+         "type": "auto",
+         "wrapText": true
+        }
+       },
+       {
+        "id": "links",
+        "value": [
+         {
+          "title": "Show only this pod in the graphs",
+          "url": "/d/team-workloads?${namespace:queryparam}&${workload:queryparam}&${pod:queryparam}&${versions:queryparam}&${cluster:queryparam}&${level:queryparam}&${search:queryparam}&${__url_time_range}&var-graphpick=${__data.fields.id}"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "id"
+      },
+      "properties": [
+       {
+        "id": "custom.hidden",
+        "value": true
+       },
+       {
+        "id": "custom.hideFrom",
+        "value": {
+         "viz": true,
+         "legend": true,
+         "tooltip": true
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Max"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "suffix: m"
+       },
+       {
+        "id": "custom.width",
+        "value": 76
+       },
+       {
+        "id": "decimals",
+        "value": 0
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "showHeader": true,
+    "cellHeight": "sm",
+    "footer": {
+     "show": false
+    }
+   },
+   "transformations": [
+    {
+     "id": "reduce",
+     "options": {
+      "mode": "seriesToRows",
+      "labelsToFields": true,
+      "reducers": [
+       "max"
+      ]
+     }
+    },
+    {
+     "id": "sortBy",
+     "options": {
+      "sort": [
+       {
+        "field": "Max",
+        "desc": true
+       }
+      ]
+     }
+    },
+    {
+     "id": "organize",
+     "options": {
+      "excludeByName": {
+       "namespace": true,
+       "Field": true
+      },
+      "indexByName": {
+       "colour": 0,
+       "pod": 1,
+       "Max": 2,
+       "id": 3
+      },
+      "renameByName": {
+       "pod": "Pod"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": 16,
+   "type": "timeseries",
+   "title": "Memory with cache, by pod: ${graphpod:text}",
+   "description": "Working set: the memory of the application plus the file cache it is using. Same as kubectl top, and what Kubernetes compares with the limit. Click a pod name to see only that pod in all graphs of this section, All pods to go back.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${ds_metrics}"
+   },
+   "gridPos": {
+    "h": 9,
+    "w": 17,
+    "x": 0,
+    "y": 50
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "label_replace(label_replace((sum by (namespace, pod) (max by (namespace, pod, container) (container_memory_working_set_bytes{cluster=\"$cluster\",namespace=~\"$namespace\",pod=~\"$pod\",container!=\"\"}))) and on (namespace, pod) (kube_pod_info{cluster=\"$cluster\",namespace=~\"$namespace\",pod=~\"$pod\"} @ end() or (last_over_time(kube_pod_info{cluster=\"$cluster\",namespace=~\"$namespace\",pod=~\"$pod\"}[$__range] @ end()) unless on () kube_pod_info{cluster=\"$cluster\",namespace=~\"$namespace\",pod=~\"$pod\"} @ end())), \"id\", \"$1\", \"pod\", \"(.+)\"), \"colour\", \"$1\", \"pod\", \"(.+)\")",
+     "legendFormat": "{{pod}}"
+    },
+    {
+     "refId": "B",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "label_replace(label_replace(label_replace(sum((sum by (namespace, pod) (max by (namespace, pod, container) (container_memory_working_set_bytes{cluster=\"$cluster\",namespace=~\"$namespace\",pod=~\"$pod\",container!=\"\"}))) and on (namespace, pod) (kube_pod_info{cluster=\"$cluster\",namespace=~\"$namespace\",pod=~\"$pod\"} @ end() or (last_over_time(kube_pod_info{cluster=\"$cluster\",namespace=~\"$namespace\",pod=~\"$pod\"}[$__range] @ end()) unless on () kube_pod_info{cluster=\"$cluster\",namespace=~\"$namespace\",pod=~\"$pod\"} @ end()))) and on () (count((sum by (namespace, pod) (max by (namespace, pod, container) (container_memory_working_set_bytes{cluster=\"$cluster\",namespace=~\"$namespace\",pod=~\"$pod\",container!=\"\"}))) and on (namespace, pod) (kube_pod_info{cluster=\"$cluster\",namespace=~\"$namespace\",pod=~\"$pod\"} @ end() or (last_over_time(kube_pod_info{cluster=\"$cluster\",namespace=~\"$namespace\",pod=~\"$pod\"}[$__range] @ end()) unless on () kube_pod_info{cluster=\"$cluster\",namespace=~\"$namespace\",pod=~\"$pod\"} @ end()))) > 1), \"pod\", \"All pods\", \"\", \"\"), \"id\", \"$$__all\", \"\", \"\"), \"colour\", \"$1\", \"pod\", \"(.+)\")",
+     "legendFormat": "All pods"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "bytes",
+     "min": 0,
+     "color": {
+      "mode": "palette-classic-by-name"
+     },
+     "custom": {
+      "lineWidth": 2,
+      "fillOpacity": 0,
+      "showPoints": "never",
+      "spanNulls": 180000,
+      "axisSoftMin": 0
+     },
+     "links": [
+      {
+       "title": "Show only ${__field.labels.pod}",
+       "url": "/d/team-workloads?var-namespace=${__field.labels.namespace}&${workload:queryparam}&var-pod=${__field.labels.pod}&${cluster:queryparam}&${level:queryparam}&${search:queryparam}&${__url_time_range}&var-graphpick=$__all"
+      }
+     ]
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "showLegend": false,
+     "displayMode": "list",
+     "placement": "bottom",
+     "calcs": []
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc",
+     "hideZeros": false
+    }
+   },
+   "transformations": [
+    {
+     "id": "filterFieldsByName",
+     "options": {
+      "include": {
+       "pattern": "/^(Time|${graphpod:raw})$/"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": 17,
+   "type": "table",
+   "title": "Pods (click a name)",
+   "description": "Same colours as the lines. Max = highest value in the selected time range. Click a name to see only that pod in the graphs, All pods to go back.",
+   "datasource": {
+    "type": "datasource",
+    "uid": "-- Dashboard --"
+   },
+   "gridPos": {
+    "h": 9,
+    "w": 7,
+    "x": 17,
+    "y": 50
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "datasource",
+      "uid": "-- Dashboard --"
+     },
+     "panelId": 16,
+     "withTransforms": false
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "noValue": "-",
+     "custom": {
+      "align": "left",
+      "filterable": false,
+      "cellOptions": {
+       "type": "auto"
+      }
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byRegexp",
+       "options": "/.*/"
+      },
+      "properties": [
+       {
+        "id": "filterable",
+        "value": false
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "colour"
+      },
+      "properties": [
+       {
+        "id": "displayName",
+        "value": " "
+       },
+       {
+        "id": "color",
+        "value": {
+         "mode": "palette-classic-by-name"
+        }
+       },
+       {
+        "id": "custom.cellOptions",
+        "value": {
+         "type": "pill"
+        }
+       },
+       {
+        "id": "custom.width",
+        "value": 50
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Pod"
+      },
+      "properties": [
+       {
+        "id": "custom.cellOptions",
+        "value": {
+         "type": "auto",
+         "wrapText": true
+        }
+       },
+       {
+        "id": "links",
+        "value": [
+         {
+          "title": "Show only this pod in the graphs",
+          "url": "/d/team-workloads?${namespace:queryparam}&${workload:queryparam}&${pod:queryparam}&${versions:queryparam}&${cluster:queryparam}&${level:queryparam}&${search:queryparam}&${__url_time_range}&var-graphpick=${__data.fields.id}"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "id"
+      },
+      "properties": [
+       {
+        "id": "custom.hidden",
+        "value": true
+       },
+       {
+        "id": "custom.hideFrom",
+        "value": {
+         "viz": true,
+         "legend": true,
+         "tooltip": true
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Max"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "bytes"
+       },
+       {
+        "id": "custom.width",
+        "value": 76
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "showHeader": true,
+    "cellHeight": "sm",
+    "footer": {
+     "show": false
+    }
+   },
+   "transformations": [
+    {
+     "id": "reduce",
+     "options": {
+      "mode": "seriesToRows",
+      "labelsToFields": true,
+      "reducers": [
+       "max"
+      ]
+     }
+    },
+    {
+     "id": "sortBy",
+     "options": {
+      "sort": [
+       {
+        "field": "Max",
+        "desc": true
+       }
+      ]
+     }
+    },
+    {
+     "id": "organize",
+     "options": {
+      "excludeByName": {
+       "namespace": true,
+       "Field": true
+      },
+      "indexByName": {
+       "colour": 0,
+       "pod": 1,
+       "Max": 2,
+       "id": 3
+      },
+      "renameByName": {
+       "pod": "Pod"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": 18,
+   "type": "timeseries",
+   "title": "Memory without cache, by pod: ${graphpod:text}",
+   "description": "RSS: only what the application itself holds. If it climbs and never comes down, it is likely a memory leak. Each graph has its own scale, so compare the numbers. Click a pod name to see only that pod in all graphs of this section, All pods to go back.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${ds_metrics}"
+   },
+   "gridPos": {
+    "h": 9,
+    "w": 17,
+    "x": 0,
+    "y": 59
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "label_replace(label_replace((sum by (namespace, pod) (max by (namespace, pod, container) (container_memory_rss{cluster=\"$cluster\",namespace=~\"$namespace\",pod=~\"$pod\",container!=\"\"}))) and on (namespace, pod) (kube_pod_info{cluster=\"$cluster\",namespace=~\"$namespace\",pod=~\"$pod\"} @ end() or (last_over_time(kube_pod_info{cluster=\"$cluster\",namespace=~\"$namespace\",pod=~\"$pod\"}[$__range] @ end()) unless on () kube_pod_info{cluster=\"$cluster\",namespace=~\"$namespace\",pod=~\"$pod\"} @ end())), \"id\", \"$1\", \"pod\", \"(.+)\"), \"colour\", \"$1\", \"pod\", \"(.+)\")",
+     "legendFormat": "{{pod}}"
+    },
+    {
+     "refId": "B",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "label_replace(label_replace(label_replace(sum((sum by (namespace, pod) (max by (namespace, pod, container) (container_memory_rss{cluster=\"$cluster\",namespace=~\"$namespace\",pod=~\"$pod\",container!=\"\"}))) and on (namespace, pod) (kube_pod_info{cluster=\"$cluster\",namespace=~\"$namespace\",pod=~\"$pod\"} @ end() or (last_over_time(kube_pod_info{cluster=\"$cluster\",namespace=~\"$namespace\",pod=~\"$pod\"}[$__range] @ end()) unless on () kube_pod_info{cluster=\"$cluster\",namespace=~\"$namespace\",pod=~\"$pod\"} @ end()))) and on () (count((sum by (namespace, pod) (max by (namespace, pod, container) (container_memory_rss{cluster=\"$cluster\",namespace=~\"$namespace\",pod=~\"$pod\",container!=\"\"}))) and on (namespace, pod) (kube_pod_info{cluster=\"$cluster\",namespace=~\"$namespace\",pod=~\"$pod\"} @ end() or (last_over_time(kube_pod_info{cluster=\"$cluster\",namespace=~\"$namespace\",pod=~\"$pod\"}[$__range] @ end()) unless on () kube_pod_info{cluster=\"$cluster\",namespace=~\"$namespace\",pod=~\"$pod\"} @ end()))) > 1), \"pod\", \"All pods\", \"\", \"\"), \"id\", \"$$__all\", \"\", \"\"), \"colour\", \"$1\", \"pod\", \"(.+)\")",
+     "legendFormat": "All pods"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "bytes",
+     "min": 0,
+     "color": {
+      "mode": "palette-classic-by-name"
+     },
+     "custom": {
+      "lineWidth": 2,
+      "fillOpacity": 0,
+      "showPoints": "never",
+      "spanNulls": 180000,
+      "axisSoftMin": 0
+     },
+     "links": [
+      {
+       "title": "Show only ${__field.labels.pod}",
+       "url": "/d/team-workloads?var-namespace=${__field.labels.namespace}&${workload:queryparam}&var-pod=${__field.labels.pod}&${cluster:queryparam}&${level:queryparam}&${search:queryparam}&${__url_time_range}&var-graphpick=$__all"
+      }
+     ]
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "showLegend": false,
+     "displayMode": "list",
+     "placement": "bottom",
+     "calcs": []
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc",
+     "hideZeros": false
+    }
+   },
+   "transformations": [
+    {
+     "id": "filterFieldsByName",
+     "options": {
+      "include": {
+       "pattern": "/^(Time|${graphpod:raw})$/"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": 19,
+   "type": "table",
+   "title": "Pods (click a name)",
+   "description": "Same colours as the lines. Max = highest value in the selected time range. Click a name to see only that pod in the graphs, All pods to go back.",
+   "datasource": {
+    "type": "datasource",
+    "uid": "-- Dashboard --"
+   },
+   "gridPos": {
+    "h": 9,
+    "w": 7,
+    "x": 17,
+    "y": 59
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "datasource",
+      "uid": "-- Dashboard --"
+     },
+     "panelId": 18,
+     "withTransforms": false
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "noValue": "-",
+     "custom": {
+      "align": "left",
+      "filterable": false,
+      "cellOptions": {
+       "type": "auto"
+      }
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byRegexp",
+       "options": "/.*/"
+      },
+      "properties": [
+       {
+        "id": "filterable",
+        "value": false
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "colour"
+      },
+      "properties": [
+       {
+        "id": "displayName",
+        "value": " "
+       },
+       {
+        "id": "color",
+        "value": {
+         "mode": "palette-classic-by-name"
+        }
+       },
+       {
+        "id": "custom.cellOptions",
+        "value": {
+         "type": "pill"
+        }
+       },
+       {
+        "id": "custom.width",
+        "value": 50
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Pod"
+      },
+      "properties": [
+       {
+        "id": "custom.cellOptions",
+        "value": {
+         "type": "auto",
+         "wrapText": true
+        }
+       },
+       {
+        "id": "links",
+        "value": [
+         {
+          "title": "Show only this pod in the graphs",
+          "url": "/d/team-workloads?${namespace:queryparam}&${workload:queryparam}&${pod:queryparam}&${versions:queryparam}&${cluster:queryparam}&${level:queryparam}&${search:queryparam}&${__url_time_range}&var-graphpick=${__data.fields.id}"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "id"
+      },
+      "properties": [
+       {
+        "id": "custom.hidden",
+        "value": true
+       },
+       {
+        "id": "custom.hideFrom",
+        "value": {
+         "viz": true,
+         "legend": true,
+         "tooltip": true
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Max"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "bytes"
+       },
+       {
+        "id": "custom.width",
+        "value": 76
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "showHeader": true,
+    "cellHeight": "sm",
+    "footer": {
+     "show": false
+    }
+   },
+   "transformations": [
+    {
+     "id": "reduce",
+     "options": {
+      "mode": "seriesToRows",
+      "labelsToFields": true,
+      "reducers": [
+       "max"
+      ]
+     }
+    },
+    {
+     "id": "sortBy",
+     "options": {
+      "sort": [
+       {
+        "field": "Max",
+        "desc": true
+       }
+      ]
+     }
+    },
+    {
+     "id": "organize",
+     "options": {
+      "excludeByName": {
+       "namespace": true,
+       "Field": true
+      },
+      "indexByName": {
+       "colour": 0,
+       "pod": 1,
+       "Max": 2,
+       "id": 3
+      },
+      "renameByName": {
+       "pod": "Pod"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": 20,
+   "type": "timeseries",
+   "title": "CPU throttling by container: ${graphpod:text}",
+   "description": "Share of time the container had to wait because it reached its CPU limit. Above 25% for long: raise the CPU limit. Point at a line to see its pod.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${ds_metrics}"
+   },
+   "gridPos": {
+    "h": 9,
+    "w": 12,
+    "x": 0,
+    "y": 68
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "(sum by (namespace, pod, container) (rate(container_cpu_cfs_throttled_periods_total{cluster=\"$cluster\",namespace=~\"$namespace\",pod=~\"$pod\",container!=\"\"}[$__rate_interval])) / (sum by (namespace, pod, container) (rate(container_cpu_cfs_periods_total{cluster=\"$cluster\",namespace=~\"$namespace\",pod=~\"$pod\",container!=\"\"}[$__rate_interval])) > 0)) and on (namespace, pod) (kube_pod_info{cluster=\"$cluster\",namespace=~\"$namespace\",pod=~\"$pod\"} @ end() or (last_over_time(kube_pod_info{cluster=\"$cluster\",namespace=~\"$namespace\",pod=~\"$pod\"}[$__range] @ end()) unless on () kube_pod_info{cluster=\"$cluster\",namespace=~\"$namespace\",pod=~\"$pod\"} @ end()))",
+     "legendFormat": "{{pod}} / {{container}}"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "percentunit",
+     "min": 0,
+     "color": {
+      "mode": "palette-classic-by-name"
+     },
+     "custom": {
+      "lineWidth": 2,
+      "fillOpacity": 0,
+      "showPoints": "never",
+      "spanNulls": 180000,
+      "axisSoftMin": 0,
+      "axisSoftMax": 1,
+      "thresholdsStyle": {
+       "mode": "dashed"
+      }
+     },
+     "noValue": "No CPU limit set",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "transparent",
+        "value": null
+       },
+       {
+        "color": "orange",
+        "value": 0.25
+       }
+      ]
+     },
+     "decimals": 0,
+     "links": [
+      {
+       "title": "Show only ${__field.labels.pod}",
+       "url": "/d/team-workloads?var-namespace=${__field.labels.namespace}&${workload:queryparam}&var-pod=${__field.labels.pod}&${cluster:queryparam}&${level:queryparam}&${search:queryparam}&${__url_time_range}&var-graphpick=$__all"
+      }
+     ]
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "showLegend": false,
+     "displayMode": "list",
+     "placement": "bottom",
+     "calcs": []
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc",
+     "hideZeros": false
+    }
+   },
+   "transformations": [
+    {
+     "id": "filterFieldsByName",
+     "options": {
+      "include": {
+       "pattern": "/^(Time|${graphpod:raw} \\/ .*)$/"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": 21,
+   "type": "timeseries",
+   "title": "Memory used / limit by container: ${graphpod:text}",
+   "description": "At 100% the container is killed and restarted. Only containers with a memory limit are shown. Point at a line to see its pod.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${ds_metrics}"
+   },
+   "gridPos": {
+    "h": 9,
+    "w": 12,
+    "x": 12,
+    "y": 68
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "(max by (namespace, pod, container) (container_memory_working_set_bytes{cluster=\"$cluster\",namespace=~\"$namespace\",pod=~\"$pod\",container!=\"\"}) / on (namespace, pod, container) (max by (namespace, pod, container) (kube_pod_container_resource_limits{cluster=\"$cluster\",namespace=~\"$namespace\",pod=~\"$pod\",resource=\"memory\"}) > 0)) and on (namespace, pod) (kube_pod_info{cluster=\"$cluster\",namespace=~\"$namespace\",pod=~\"$pod\"} @ end() or (last_over_time(kube_pod_info{cluster=\"$cluster\",namespace=~\"$namespace\",pod=~\"$pod\"}[$__range] @ end()) unless on () kube_pod_info{cluster=\"$cluster\",namespace=~\"$namespace\",pod=~\"$pod\"} @ end()))",
+     "legendFormat": "{{pod}} / {{container}}"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "percentunit",
+     "min": 0,
+     "color": {
+      "mode": "palette-classic-by-name"
+     },
+     "custom": {
+      "lineWidth": 2,
+      "fillOpacity": 0,
+      "showPoints": "never",
+      "spanNulls": 180000,
+      "axisSoftMin": 0,
+      "axisSoftMax": 1,
+      "thresholdsStyle": {
+       "mode": "dashed"
+      }
+     },
+     "noValue": "No memory limit set",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "transparent",
+        "value": null
+       },
+       {
+        "color": "red",
+        "value": 0.9
+       }
+      ]
+     },
+     "decimals": 0,
+     "links": [
+      {
+       "title": "Show only ${__field.labels.pod}",
+       "url": "/d/team-workloads?var-namespace=${__field.labels.namespace}&${workload:queryparam}&var-pod=${__field.labels.pod}&${cluster:queryparam}&${level:queryparam}&${search:queryparam}&${__url_time_range}&var-graphpick=$__all"
+      }
+     ]
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "showLegend": false,
+     "displayMode": "list",
+     "placement": "bottom",
+     "calcs": []
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc",
+     "hideZeros": false
+    }
+   },
+   "transformations": [
+    {
+     "id": "filterFieldsByName",
+     "options": {
+      "include": {
+       "pattern": "/^(Time|${graphpod:raw} \\/ .*)$/"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": 26,
+   "type": "row",
+   "title": "Workloads, disk and network",
+   "collapsed": true,
+   "gridPos": {
+    "h": 1,
+    "w": 24,
+    "x": 0,
+    "y": 77
+   },
+   "panels": [
+    {
+     "id": 7,
+     "type": "table",
+     "title": "Workloads (click a name to filter the page)",
+     "description": "One line per application. Problems are listed first. Memory is the working set (without reclaimable cache), the same number kubectl top shows. Requests and limits are the total of its pods.",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "gridPos": {
+      "h": 9,
+      "w": 24,
+      "x": 0,
+      "y": 78
+     },
+     "targets": [
+      {
+       "refId": "A",
+       "datasource": {
+        "type": "prometheus",
+        "uid": "${ds_metrics}"
+       },
+       "expr": "(clamp_max(max by (namespace, workload, type) (label_replace(label_replace(label_replace(label_join({__name__=~\"kube_deployment_status_replicas_available|kube_statefulset_status_replicas_ready|kube_daemonset_status_number_ready\",cluster=\"$cluster\",namespace=~\"$namespace\",deployment=~\"$workload|\",statefulset=~\"$workload|\",daemonset=~\"$workload|\"}, \"workload\", \"\", \"deployment\", \"statefulset\", \"daemonset\"), \"type\", \"Deployment\", \"deployment\", \".+\"), \"type\", \"StatefulSet\", \"statefulset\", \".+\"), \"type\", \"DaemonSet\", \"daemonset\", \".+\")) / (max by (namespace, workload, type) (label_replace(label_replace(label_replace(label_join({__name__=~\"kube_deployment_spec_replicas|kube_statefulset_replicas|kube_daemonset_status_desired_number_scheduled\",cluster=\"$cluster\",namespace=~\"$namespace\",deployment=~\"$workload|\",statefulset=~\"$workload|\",daemonset=~\"$workload|\"}, \"workload\", \"\", \"deployment\", \"statefulset\", \"daemonset\"), \"type\", \"Deployment\", \"deployment\", \".+\"), \"type\", \"StatefulSet\", \"statefulset\", \".+\"), \"type\", \"DaemonSet\", \"daemonset\", \".+\")) > 0), 1) or (max by (namespace, workload, type) (label_replace(label_replace(label_replace(label_join({__name__=~\"kube_deployment_spec_replicas|kube_statefulset_replicas|kube_daemonset_status_desired_number_scheduled\",cluster=\"$cluster\",namespace=~\"$namespace\",deployment=~\"$workload|\",statefulset=~\"$workload|\",daemonset=~\"$workload|\"}, \"workload\", \"\", \"deployment\", \"statefulset\", \"daemonset\"), \"type\", \"Deployment\", \"deployment\", \".+\"), \"type\", \"StatefulSet\", \"statefulset\", \".+\"), \"type\", \"DaemonSet\", \"daemonset\", \".+\")) == 0) + 3) or (sum by (namespace, workload, type) ((label_replace(label_replace(max by (namespace, cronjob) (kube_cronjob_status_active{cluster=\"$cluster\",namespace=~\"$namespace\",cronjob=~\"$workload\"}), \"workload\", \"$1\", \"cronjob\", \"(.+)\"), \"type\", \"CronJob\", \"\", \"\") > 0) * 0 + 2 or (label_replace(label_replace(max by (namespace, cronjob) (kube_cronjob_status_last_successful_time{cluster=\"$cluster\",namespace=~\"$namespace\",cronjob=~\"$workload\"}), \"workload\", \"$1\", \"cronjob\", \"(.+)\"), \"type\", \"CronJob\", \"\", \"\") >= label_replace(label_replace(max by (namespace, cronjob) (kube_cronjob_status_last_schedule_time{cluster=\"$cluster\",namespace=~\"$namespace\",cronjob=~\"$workload\"}), \"workload\", \"$1\", \"cronjob\", \"(.+)\"), \"type\", \"CronJob\", \"\", \"\")) * 0 + 1 or label_replace(label_replace(max by (namespace, cronjob) (kube_cronjob_status_last_schedule_time{cluster=\"$cluster\",namespace=~\"$namespace\",cronjob=~\"$workload\"}), \"workload\", \"$1\", \"cronjob\", \"(.+)\"), \"type\", \"CronJob\", \"\", \"\") * 0 - 1) or sum by (namespace, workload, type) ((label_replace(label_replace(max by (namespace, job_name) (kube_job_failed{cluster=\"$cluster\",namespace=~\"$namespace\",job_name=~\"$workload\",condition=\"true\"} and on (namespace, job_name) kube_job_owner{cluster=\"$cluster\",namespace=~\"$namespace\",owner_kind!=\"CronJob\"}), \"workload\", \"$1\", \"job_name\", \"(.+)\"), \"type\", \"Job\", \"\", \"\") == 1) * 0 - 1 or (label_replace(label_replace(max by (namespace, job_name) (kube_job_complete{cluster=\"$cluster\",namespace=~\"$namespace\",job_name=~\"$workload\",condition=\"true\"} and on (namespace, job_name) kube_job_owner{cluster=\"$cluster\",namespace=~\"$namespace\",owner_kind!=\"CronJob\"}), \"workload\", \"$1\", \"job_name\", \"(.+)\"), \"type\", \"Job\", \"\", \"\") == 1) * 1 or (label_replace(label_replace(max by (namespace, job_name) (kube_job_status_active{cluster=\"$cluster\",namespace=~\"$namespace\",job_name=~\"$workload\"} and on (namespace, job_name) kube_job_owner{cluster=\"$cluster\",namespace=~\"$namespace\",owner_kind!=\"CronJob\"}), \"workload\", \"$1\", \"job_name\", \"(.+)\"), \"type\", \"Job\", \"\", \"\") > 0) * 0 + 2))",
+       "instant": true,
+       "range": false,
+       "format": "table"
+      },
+      {
+       "refId": "B",
+       "datasource": {
+        "type": "prometheus",
+        "uid": "${ds_metrics}"
+       },
+       "expr": "max by (namespace, workload, type) (label_replace(label_replace(label_replace(label_join({__name__=~\"kube_deployment_status_replicas_available|kube_statefulset_status_replicas_ready|kube_daemonset_status_number_ready\",cluster=\"$cluster\",namespace=~\"$namespace\",deployment=~\"$workload|\",statefulset=~\"$workload|\",daemonset=~\"$workload|\"}, \"workload\", \"\", \"deployment\", \"statefulset\", \"daemonset\"), \"type\", \"Deployment\", \"deployment\", \".+\"), \"type\", \"StatefulSet\", \"statefulset\", \".+\"), \"type\", \"DaemonSet\", \"daemonset\", \".+\")) and on (namespace, workload) max by (namespace, workload, type) (label_replace(label_replace(label_replace(label_join({__name__=~\"kube_deployment_spec_replicas|kube_statefulset_replicas|kube_daemonset_status_desired_number_scheduled\",cluster=\"$cluster\",namespace=~\"$namespace\",deployment=~\"$workload|\",statefulset=~\"$workload|\",daemonset=~\"$workload|\"}, \"workload\", \"\", \"deployment\", \"statefulset\", \"daemonset\"), \"type\", \"Deployment\", \"deployment\", \".+\"), \"type\", \"StatefulSet\", \"statefulset\", \".+\"), \"type\", \"DaemonSet\", \"daemonset\", \".+\"))",
+       "instant": true,
+       "range": false,
+       "format": "table"
+      },
+      {
+       "refId": "C",
+       "datasource": {
+        "type": "prometheus",
+        "uid": "${ds_metrics}"
+       },
+       "expr": "max by (namespace, workload, type) (label_replace(label_replace(label_replace(label_join({__name__=~\"kube_deployment_spec_replicas|kube_statefulset_replicas|kube_daemonset_status_desired_number_scheduled\",cluster=\"$cluster\",namespace=~\"$namespace\",deployment=~\"$workload|\",statefulset=~\"$workload|\",daemonset=~\"$workload|\"}, \"workload\", \"\", \"deployment\", \"statefulset\", \"daemonset\"), \"type\", \"Deployment\", \"deployment\", \".+\"), \"type\", \"StatefulSet\", \"statefulset\", \".+\"), \"type\", \"DaemonSet\", \"daemonset\", \".+\"))",
+       "instant": true,
+       "range": false,
+       "format": "table"
+      },
+      {
+       "refId": "D",
+       "datasource": {
+        "type": "prometheus",
+        "uid": "${ds_metrics}"
+       },
+       "expr": "round(sum by (namespace, workload) ((sum by (namespace, pod) (increase(kube_pod_container_status_restarts_total{cluster=\"$cluster\",namespace=~\"$namespace\",pod=~\"(${workload:pipe})(-[0-9]+)?(-[bcdfghjklmnpqrstvwxz2456789]{6,10})?(-[bcdfghjklmnpqrstvwxz2456789]{5})?\"}[$__range]))) * on (namespace, pod) group_left (workload) max by (namespace, pod, workload) (label_replace(label_replace(label_replace(label_replace(label_join(kube_pod_owner{cluster=\"$cluster\",namespace=~\"$namespace\",pod=~\"(${workload:pipe})(-[0-9]+)?(-[bcdfghjklmnpqrstvwxz2456789]{6,10})?(-[bcdfghjklmnpqrstvwxz2456789]{5})?\"}, \"owner\", \"/\", \"owner_kind\", \"owner_name\"), \"workload\", \"$1\", \"pod\", \"(.+)\"), \"workload\", \"$1\", \"owner\", \"[^/]+/(.+)\"), \"workload\", \"$1\", \"owner\", \"ReplicaSet/(.+)-[^-]+\"), \"workload\", \"$1\", \"owner\", \"Job/(.+)-[0-9]{8,}\"))))",
+       "instant": true,
+       "range": false,
+       "format": "table"
+      },
+      {
+       "refId": "E",
+       "datasource": {
+        "type": "prometheus",
+        "uid": "${ds_metrics}"
+       },
+       "expr": "sum by (namespace, workload) ((1000 * sum by (namespace, pod) (rate(container_cpu_usage_seconds_total{cluster=\"$cluster\",namespace=~\"$namespace\",pod=~\"(${workload:pipe})(-[0-9]+)?(-[bcdfghjklmnpqrstvwxz2456789]{6,10})?(-[bcdfghjklmnpqrstvwxz2456789]{5})?\",container!=\"\"}[$__rate_interval]))) * on (namespace, pod) group_left (workload) max by (namespace, pod, workload) (label_replace(label_replace(label_replace(label_replace(label_join(kube_pod_owner{cluster=\"$cluster\",namespace=~\"$namespace\",pod=~\"(${workload:pipe})(-[0-9]+)?(-[bcdfghjklmnpqrstvwxz2456789]{6,10})?(-[bcdfghjklmnpqrstvwxz2456789]{5})?\"}, \"owner\", \"/\", \"owner_kind\", \"owner_name\"), \"workload\", \"$1\", \"pod\", \"(.+)\"), \"workload\", \"$1\", \"owner\", \"[^/]+/(.+)\"), \"workload\", \"$1\", \"owner\", \"ReplicaSet/(.+)-[^-]+\"), \"workload\", \"$1\", \"owner\", \"Job/(.+)-[0-9]{8,}\")))",
+       "instant": true,
+       "range": false,
+       "format": "table"
+      },
+      {
+       "refId": "F",
+       "datasource": {
+        "type": "prometheus",
+        "uid": "${ds_metrics}"
+       },
+       "expr": "sum by (namespace, workload) ((sum by (namespace, pod) (max by (namespace, pod, container) (container_memory_working_set_bytes{cluster=\"$cluster\",namespace=~\"$namespace\",pod=~\"(${workload:pipe})(-[0-9]+)?(-[bcdfghjklmnpqrstvwxz2456789]{6,10})?(-[bcdfghjklmnpqrstvwxz2456789]{5})?\",container!=\"\"}))) * on (namespace, pod) group_left (workload) max by (namespace, pod, workload) (label_replace(label_replace(label_replace(label_replace(label_join(kube_pod_owner{cluster=\"$cluster\",namespace=~\"$namespace\",pod=~\"(${workload:pipe})(-[0-9]+)?(-[bcdfghjklmnpqrstvwxz2456789]{6,10})?(-[bcdfghjklmnpqrstvwxz2456789]{5})?\"}, \"owner\", \"/\", \"owner_kind\", \"owner_name\"), \"workload\", \"$1\", \"pod\", \"(.+)\"), \"workload\", \"$1\", \"owner\", \"[^/]+/(.+)\"), \"workload\", \"$1\", \"owner\", \"ReplicaSet/(.+)-[^-]+\"), \"workload\", \"$1\", \"owner\", \"Job/(.+)-[0-9]{8,}\")))",
+       "instant": true,
+       "range": false,
+       "format": "table"
+      },
+      {
+       "refId": "G",
+       "datasource": {
+        "type": "prometheus",
+        "uid": "${ds_metrics}"
+       },
+       "expr": "max by (namespace, workload) ((max by (namespace, pod, container) (container_memory_working_set_bytes{cluster=\"$cluster\",namespace=~\"$namespace\",pod=~\"(${workload:pipe})(-[0-9]+)?(-[bcdfghjklmnpqrstvwxz2456789]{6,10})?(-[bcdfghjklmnpqrstvwxz2456789]{5})?\",container!=\"\"}) / on (namespace, pod, container) (max by (namespace, pod, container) (kube_pod_container_resource_limits{cluster=\"$cluster\",namespace=~\"$namespace\",pod=~\"(${workload:pipe})(-[0-9]+)?(-[bcdfghjklmnpqrstvwxz2456789]{6,10})?(-[bcdfghjklmnpqrstvwxz2456789]{5})?\",resource=\"memory\"}) > 0)) * on (namespace, pod) group_left (workload) max by (namespace, pod, workload) (label_replace(label_replace(label_replace(label_replace(label_join(kube_pod_owner{cluster=\"$cluster\",namespace=~\"$namespace\",pod=~\"(${workload:pipe})(-[0-9]+)?(-[bcdfghjklmnpqrstvwxz2456789]{6,10})?(-[bcdfghjklmnpqrstvwxz2456789]{5})?\"}, \"owner\", \"/\", \"owner_kind\", \"owner_name\"), \"workload\", \"$1\", \"pod\", \"(.+)\"), \"workload\", \"$1\", \"owner\", \"[^/]+/(.+)\"), \"workload\", \"$1\", \"owner\", \"ReplicaSet/(.+)-[^-]+\"), \"workload\", \"$1\", \"owner\", \"Job/(.+)-[0-9]{8,}\")))",
+       "instant": true,
+       "range": false,
+       "format": "table"
+      },
+      {
+       "refId": "H",
+       "datasource": {
+        "type": "prometheus",
+        "uid": "${ds_metrics}"
+       },
+       "expr": "sum by (namespace, workload) (((1000 * sum by (namespace, pod) (max by (namespace, pod, container) (kube_pod_container_resource_requests{cluster=\"$cluster\",namespace=~\"$namespace\",pod=~\"(${workload:pipe})(-[0-9]+)?(-[bcdfghjklmnpqrstvwxz2456789]{6,10})?(-[bcdfghjklmnpqrstvwxz2456789]{5})?\",resource=\"cpu\"}))) and on (namespace, pod) (kube_pod_status_phase{cluster=\"$cluster\",namespace=~\"$namespace\",pod=~\"(${workload:pipe})(-[0-9]+)?(-[bcdfghjklmnpqrstvwxz2456789]{6,10})?(-[bcdfghjklmnpqrstvwxz2456789]{5})?\",phase=~\"Running|Pending\"} == 1)) * on (namespace, pod) group_left (workload) max by (namespace, pod, workload) (label_replace(label_replace(label_replace(label_replace(label_join(kube_pod_owner{cluster=\"$cluster\",namespace=~\"$namespace\",pod=~\"(${workload:pipe})(-[0-9]+)?(-[bcdfghjklmnpqrstvwxz2456789]{6,10})?(-[bcdfghjklmnpqrstvwxz2456789]{5})?\"}, \"owner\", \"/\", \"owner_kind\", \"owner_name\"), \"workload\", \"$1\", \"pod\", \"(.+)\"), \"workload\", \"$1\", \"owner\", \"[^/]+/(.+)\"), \"workload\", \"$1\", \"owner\", \"ReplicaSet/(.+)-[^-]+\"), \"workload\", \"$1\", \"owner\", \"Job/(.+)-[0-9]{8,}\")))",
+       "instant": true,
+       "range": false,
+       "format": "table"
+      },
+      {
+       "refId": "I",
+       "datasource": {
+        "type": "prometheus",
+        "uid": "${ds_metrics}"
+       },
+       "expr": "sum by (namespace, workload) (((1000 * (sum by (namespace, pod) (max by (namespace, pod, container) (kube_pod_container_resource_limits{cluster=\"$cluster\",namespace=~\"$namespace\",pod=~\"(${workload:pipe})(-[0-9]+)?(-[bcdfghjklmnpqrstvwxz2456789]{6,10})?(-[bcdfghjklmnpqrstvwxz2456789]{5})?\",resource=\"cpu\"})) and on (namespace, pod) (count by (namespace, pod) (max by (namespace, pod, container) (kube_pod_container_resource_limits{cluster=\"$cluster\",namespace=~\"$namespace\",pod=~\"(${workload:pipe})(-[0-9]+)?(-[bcdfghjklmnpqrstvwxz2456789]{6,10})?(-[bcdfghjklmnpqrstvwxz2456789]{5})?\",resource=\"cpu\"})) == count by (namespace, pod) (max by (namespace, pod, container) (kube_pod_container_info{cluster=\"$cluster\",namespace=~\"$namespace\",pod=~\"(${workload:pipe})(-[0-9]+)?(-[bcdfghjklmnpqrstvwxz2456789]{6,10})?(-[bcdfghjklmnpqrstvwxz2456789]{5})?\"}))))) and on (namespace, pod) (kube_pod_status_phase{cluster=\"$cluster\",namespace=~\"$namespace\",pod=~\"(${workload:pipe})(-[0-9]+)?(-[bcdfghjklmnpqrstvwxz2456789]{6,10})?(-[bcdfghjklmnpqrstvwxz2456789]{5})?\",phase=~\"Running|Pending\"} == 1)) * on (namespace, pod) group_left (workload) max by (namespace, pod, workload) (label_replace(label_replace(label_replace(label_replace(label_join(kube_pod_owner{cluster=\"$cluster\",namespace=~\"$namespace\",pod=~\"(${workload:pipe})(-[0-9]+)?(-[bcdfghjklmnpqrstvwxz2456789]{6,10})?(-[bcdfghjklmnpqrstvwxz2456789]{5})?\"}, \"owner\", \"/\", \"owner_kind\", \"owner_name\"), \"workload\", \"$1\", \"pod\", \"(.+)\"), \"workload\", \"$1\", \"owner\", \"[^/]+/(.+)\"), \"workload\", \"$1\", \"owner\", \"ReplicaSet/(.+)-[^-]+\"), \"workload\", \"$1\", \"owner\", \"Job/(.+)-[0-9]{8,}\")))",
+       "instant": true,
+       "range": false,
+       "format": "table"
+      },
+      {
+       "refId": "J",
+       "datasource": {
+        "type": "prometheus",
+        "uid": "${ds_metrics}"
+       },
+       "expr": "sum by (namespace, workload) (((sum by (namespace, pod) (max by (namespace, pod, container) (kube_pod_container_resource_requests{cluster=\"$cluster\",namespace=~\"$namespace\",pod=~\"(${workload:pipe})(-[0-9]+)?(-[bcdfghjklmnpqrstvwxz2456789]{6,10})?(-[bcdfghjklmnpqrstvwxz2456789]{5})?\",resource=\"memory\"}))) and on (namespace, pod) (kube_pod_status_phase{cluster=\"$cluster\",namespace=~\"$namespace\",pod=~\"(${workload:pipe})(-[0-9]+)?(-[bcdfghjklmnpqrstvwxz2456789]{6,10})?(-[bcdfghjklmnpqrstvwxz2456789]{5})?\",phase=~\"Running|Pending\"} == 1)) * on (namespace, pod) group_left (workload) max by (namespace, pod, workload) (label_replace(label_replace(label_replace(label_replace(label_join(kube_pod_owner{cluster=\"$cluster\",namespace=~\"$namespace\",pod=~\"(${workload:pipe})(-[0-9]+)?(-[bcdfghjklmnpqrstvwxz2456789]{6,10})?(-[bcdfghjklmnpqrstvwxz2456789]{5})?\"}, \"owner\", \"/\", \"owner_kind\", \"owner_name\"), \"workload\", \"$1\", \"pod\", \"(.+)\"), \"workload\", \"$1\", \"owner\", \"[^/]+/(.+)\"), \"workload\", \"$1\", \"owner\", \"ReplicaSet/(.+)-[^-]+\"), \"workload\", \"$1\", \"owner\", \"Job/(.+)-[0-9]{8,}\")))",
+       "instant": true,
+       "range": false,
+       "format": "table"
+      },
+      {
+       "refId": "K",
+       "datasource": {
+        "type": "prometheus",
+        "uid": "${ds_metrics}"
+       },
+       "expr": "sum by (namespace, workload) (((sum by (namespace, pod) (max by (namespace, pod, container) (kube_pod_container_resource_limits{cluster=\"$cluster\",namespace=~\"$namespace\",pod=~\"(${workload:pipe})(-[0-9]+)?(-[bcdfghjklmnpqrstvwxz2456789]{6,10})?(-[bcdfghjklmnpqrstvwxz2456789]{5})?\",resource=\"memory\"})) and on (namespace, pod) (count by (namespace, pod) (max by (namespace, pod, container) (kube_pod_container_resource_limits{cluster=\"$cluster\",namespace=~\"$namespace\",pod=~\"(${workload:pipe})(-[0-9]+)?(-[bcdfghjklmnpqrstvwxz2456789]{6,10})?(-[bcdfghjklmnpqrstvwxz2456789]{5})?\",resource=\"memory\"})) == count by (namespace, pod) (max by (namespace, pod, container) (kube_pod_container_info{cluster=\"$cluster\",namespace=~\"$namespace\",pod=~\"(${workload:pipe})(-[0-9]+)?(-[bcdfghjklmnpqrstvwxz2456789]{6,10})?(-[bcdfghjklmnpqrstvwxz2456789]{5})?\"})))) and on (namespace, pod) (kube_pod_status_phase{cluster=\"$cluster\",namespace=~\"$namespace\",pod=~\"(${workload:pipe})(-[0-9]+)?(-[bcdfghjklmnpqrstvwxz2456789]{6,10})?(-[bcdfghjklmnpqrstvwxz2456789]{5})?\",phase=~\"Running|Pending\"} == 1)) * on (namespace, pod) group_left (workload) max by (namespace, pod, workload) (label_replace(label_replace(label_replace(label_replace(label_join(kube_pod_owner{cluster=\"$cluster\",namespace=~\"$namespace\",pod=~\"(${workload:pipe})(-[0-9]+)?(-[bcdfghjklmnpqrstvwxz2456789]{6,10})?(-[bcdfghjklmnpqrstvwxz2456789]{5})?\"}, \"owner\", \"/\", \"owner_kind\", \"owner_name\"), \"workload\", \"$1\", \"pod\", \"(.+)\"), \"workload\", \"$1\", \"owner\", \"[^/]+/(.+)\"), \"workload\", \"$1\", \"owner\", \"ReplicaSet/(.+)-[^-]+\"), \"workload\", \"$1\", \"owner\", \"Job/(.+)-[0-9]{8,}\")))",
+       "instant": true,
+       "range": false,
+       "format": "table"
+      }
+     ],
+     "fieldConfig": {
+      "defaults": {
+       "custom": {
+        "align": "left",
+        "filterable": false,
+        "minWidth": 62,
+        "wrapHeaderText": true,
+        "cellOptions": {
+         "type": "auto",
+         "wrapText": true
+        }
+       },
+       "noValue": "-"
+      },
+      "overrides": [
+       {
+        "matcher": {
+         "id": "byRegexp",
+         "options": "/.*/"
+        },
+        "properties": [
+         {
+          "id": "filterable",
+          "value": false
+         }
+        ]
+       },
+       {
+        "matcher": {
+         "id": "byName",
+         "options": "Status"
+        },
+        "properties": [
+         {
+          "id": "mappings",
+          "value": [
+           {
+            "type": "value",
+            "options": {
+             "-1": {
+              "text": "Last run failed",
+              "color": "red",
+              "index": 0
+             },
+             "0": {
+              "text": "Down",
+              "color": "red",
+              "index": 1
+             },
+             "1": {
+              "text": "Healthy",
+              "color": "green",
+              "index": 2
+             },
+             "2": {
+              "text": "Running",
+              "color": "blue",
+              "index": 3
+             },
+             "3": {
+              "text": "Scaled to 0",
+              "color": "text",
+              "index": 4
+             }
+            }
+           },
+           {
+            "type": "range",
+            "options": {
+             "from": 0.0001,
+             "to": 0.9999,
+             "result": {
+              "text": "Degraded",
+              "color": "orange",
+              "index": 5
+             }
+            }
+           }
+          ]
+         },
+         {
+          "id": "custom.width",
+          "value": 120
+         },
+         {
+          "id": "custom.cellOptions",
+          "value": {
+           "type": "color-text",
+           "wrapText": true
+          }
+         }
+        ]
+       },
+       {
+        "matcher": {
+         "id": "byName",
+         "options": "Workload"
+        },
+        "properties": [
+         {
+          "id": "custom.width",
+          "value": 240
+         },
+         {
+          "id": "links",
+          "value": [
+           {
+            "title": "Show only ${__value.text}",
+            "url": "/d/team-workloads?var-namespace=${__data.fields.Namespace}&var-workload=${__value.raw}&var-pod=$__all&${cluster:queryparam}&${level:queryparam}&${search:queryparam}&${__url_time_range}&var-graphpick=$__all"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "matcher": {
+         "id": "byName",
+         "options": "Namespace"
+        },
+        "properties": [
+         {
+          "id": "custom.width",
+          "value": 100
+         }
+        ]
+       },
+       {
+        "matcher": {
+         "id": "byName",
+         "options": "Type"
+        },
+        "properties": [
+         {
+          "id": "custom.width",
+          "value": 100
+         }
+        ]
+       },
+       {
+        "matcher": {
+         "id": "byName",
+         "options": "Ready"
+        },
+        "properties": [
+         {
+          "id": "custom.width",
+          "value": 62
+         }
+        ]
+       },
+       {
+        "matcher": {
+         "id": "byName",
+         "options": "Desired"
+        },
+        "properties": [
+         {
+          "id": "custom.width",
+          "value": 74
+         }
+        ]
+       },
+       {
+        "matcher": {
+         "id": "byName",
+         "options": "Restarts"
+        },
+        "properties": [
+         {
+          "id": "custom.width",
+          "value": 76
+         },
+         {
+          "id": "decimals",
+          "value": 0
+         }
+        ]
+       },
+       {
+        "matcher": {
+         "id": "byName",
+         "options": "CPU"
+        },
+        "properties": [
+         {
+          "id": "unit",
+          "value": "suffix: m"
+         },
+         {
+          "id": "decimals",
+          "value": 0
+         }
+        ]
+       },
+       {
+        "matcher": {
+         "id": "byName",
+         "options": "Memory"
+        },
+        "properties": [
+         {
+          "id": "unit",
+          "value": "bytes"
+         },
+         {
+          "id": "decimals",
+          "value": 0
+         }
+        ]
+       },
+       {
+        "matcher": {
+         "id": "byName",
+         "options": "CPU request"
+        },
+        "properties": [
+         {
+          "id": "noValue",
+          "value": "none"
+         },
+         {
+          "id": "unit",
+          "value": "suffix: m"
+         },
+         {
+          "id": "decimals",
+          "value": 0
+         }
+        ]
+       },
+       {
+        "matcher": {
+         "id": "byName",
+         "options": "CPU limit"
+        },
+        "properties": [
+         {
+          "id": "noValue",
+          "value": "none"
+         },
+         {
+          "id": "unit",
+          "value": "suffix: m"
+         },
+         {
+          "id": "decimals",
+          "value": 0
+         }
+        ]
+       },
+       {
+        "matcher": {
+         "id": "byName",
+         "options": "Memory request"
+        },
+        "properties": [
+         {
+          "id": "noValue",
+          "value": "none"
+         },
+         {
+          "id": "unit",
+          "value": "bytes"
+         }
+        ]
+       },
+       {
+        "matcher": {
+         "id": "byName",
+         "options": "Memory limit"
+        },
+        "properties": [
+         {
+          "id": "noValue",
+          "value": "none"
+         },
+         {
+          "id": "unit",
+          "value": "bytes"
+         }
+        ]
+       },
+       {
+        "matcher": {
+         "id": "byName",
+         "options": "Memory / limit"
+        },
+        "properties": [
+         {
+          "id": "unit",
+          "value": "percentunit"
+         },
+         {
+          "id": "decimals",
+          "value": 0
+         },
+         {
+          "id": "thresholds",
+          "value": {
+           "mode": "absolute",
+           "steps": [
+            {
+             "color": "green",
+             "value": null
+            },
+            {
+             "color": "orange",
+             "value": 0.8
+            },
+            {
+             "color": "red",
+             "value": 0.9
+            }
+           ]
+          }
+         },
+         {
+          "id": "color",
+          "value": {
+           "mode": "thresholds"
+          }
+         },
+         {
+          "id": "custom.cellOptions",
+          "value": {
+           "type": "color-text"
+          }
+         }
+        ]
+       }
+      ]
+     },
+     "options": {
+      "showHeader": true,
+      "cellHeight": "sm",
+      "footer": {
+       "show": false
+      }
+     },
+     "transformations": [
+      {
+       "id": "merge",
+       "options": {}
+      },
+      {
+       "id": "filterByValue",
+       "options": {
+        "type": "include",
+        "match": "any",
+        "filters": [
+         {
+          "fieldName": "type",
+          "config": {
+           "id": "isNotNull",
+           "options": {}
+          }
+         }
+        ]
+       }
+      },
+      {
+       "id": "sortBy",
+       "options": {
+        "sort": [
+         {
+          "field": "Value #A",
+          "desc": false
+         }
+        ]
+       }
+      },
+      {
+       "id": "organize",
+       "options": {
+        "excludeByName": {
+         "Time": true
+        },
+        "indexByName": {
+         "workload": 0,
+         "namespace": 1,
+         "type": 2,
+         "Value #A": 3,
+         "Value #B": 4,
+         "Value #C": 5,
+         "Value #D": 6,
+         "Value #E": 7,
+         "Value #H": 8,
+         "Value #I": 9,
+         "Value #F": 10,
+         "Value #J": 11,
+         "Value #K": 12,
+         "Value #G": 13
+        },
+        "renameByName": {
+         "workload": "Workload",
+         "namespace": "Namespace",
+         "type": "Type",
+         "Value #A": "Status",
+         "Value #B": "Ready",
+         "Value #C": "Desired",
+         "Value #D": "Restarts",
+         "Value #E": "CPU",
+         "Value #F": "Memory",
+         "Value #G": "Memory / limit",
+         "Value #H": "CPU request",
+         "Value #I": "CPU limit",
+         "Value #J": "Memory request",
+         "Value #K": "Memory limit"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "id": 22,
+     "type": "timeseries",
+     "title": "Ready pods by workload",
+     "description": "Shows when a workload went down, came back or scaled.",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "gridPos": {
+      "h": 9,
+      "w": 12,
+      "x": 0,
+      "y": 87
+     },
+     "targets": [
+      {
+       "refId": "A",
+       "datasource": {
+        "type": "prometheus",
+        "uid": "${ds_metrics}"
+       },
+       "expr": "max by (namespace, workload, type) (label_replace(label_replace(label_replace(label_join({__name__=~\"kube_deployment_status_replicas_available|kube_statefulset_status_replicas_ready|kube_daemonset_status_number_ready\",cluster=\"$cluster\",namespace=~\"$namespace\",deployment=~\"$workload|\",statefulset=~\"$workload|\",daemonset=~\"$workload|\"}, \"workload\", \"\", \"deployment\", \"statefulset\", \"daemonset\"), \"type\", \"Deployment\", \"deployment\", \".+\"), \"type\", \"StatefulSet\", \"statefulset\", \".+\"), \"type\", \"DaemonSet\", \"daemonset\", \".+\"))",
+       "legendFormat": "{{workload}}"
+      }
+     ],
+     "fieldConfig": {
+      "defaults": {
+       "unit": "none",
+       "min": 0,
+       "color": {
+        "mode": "palette-classic-by-name"
+       },
+       "custom": {
+        "lineWidth": 2,
+        "fillOpacity": 0,
+        "showPoints": "never",
+        "spanNulls": 180000,
+        "axisSoftMin": 0
+       },
+       "decimals": 0
+      },
+      "overrides": []
+     },
+     "options": {
+      "legend": {
+       "showLegend": false,
+       "displayMode": "list",
+       "placement": "bottom",
+       "calcs": []
+      },
+      "tooltip": {
+       "mode": "multi",
+       "sort": "desc",
+       "hideZeros": false
+      }
+     }
+    },
+    {
+     "id": 23,
+     "type": "timeseries",
+     "title": "Disk used by volume",
+     "description": "Persistent volumes of the selected pods.",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "gridPos": {
+      "h": 9,
+      "w": 12,
+      "x": 12,
+      "y": 87
+     },
+     "targets": [
+      {
+       "refId": "A",
+       "datasource": {
+        "type": "prometheus",
+        "uid": "${ds_metrics}"
+       },
+       "expr": "max by (namespace, persistentvolumeclaim) (kubelet_volume_stats_used_bytes{cluster=\"$cluster\",namespace=~\"$namespace\"} / kubelet_volume_stats_capacity_bytes{cluster=\"$cluster\",namespace=~\"$namespace\"}) and on (namespace, persistentvolumeclaim) kube_pod_spec_volumes_persistentvolumeclaims_info{cluster=\"$cluster\",namespace=~\"$namespace\",pod=~\"$pod\"}",
+       "legendFormat": "{{persistentvolumeclaim}}"
+      }
+     ],
+     "fieldConfig": {
+      "defaults": {
+       "unit": "percentunit",
+       "min": 0,
+       "color": {
+        "mode": "palette-classic-by-name"
+       },
+       "custom": {
+        "lineWidth": 2,
+        "fillOpacity": 0,
+        "showPoints": "never",
+        "spanNulls": 180000,
+        "axisSoftMin": 0,
+        "axisSoftMax": 1,
+        "thresholdsStyle": {
+         "mode": "dashed"
+        }
+       },
+       "noValue": "No volumes",
+       "decimals": 0,
+       "thresholds": {
+        "mode": "absolute",
+        "steps": [
+         {
+          "color": "transparent",
+          "value": null
+         },
+         {
+          "color": "red",
+          "value": 0.9
+         }
+        ]
+       }
+      },
+      "overrides": []
+     },
+     "options": {
+      "legend": {
+       "showLegend": false,
+       "displayMode": "list",
+       "placement": "bottom",
+       "calcs": []
+      },
+      "tooltip": {
+       "mode": "multi",
+       "sort": "desc",
+       "hideZeros": false
+      }
+     }
+    },
+    {
+     "id": 24,
+     "type": "timeseries",
+     "title": "Network in by pod",
+     "description": "",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "gridPos": {
+      "h": 9,
+      "w": 12,
+      "x": 0,
+      "y": 96
+     },
+     "targets": [
+      {
+       "refId": "A",
+       "datasource": {
+        "type": "prometheus",
+        "uid": "${ds_metrics}"
+       },
+       "expr": "(sum by (namespace, pod) (rate(container_network_receive_bytes_total{cluster=\"$cluster\",namespace=~\"$namespace\",pod=~\"$pod\"}[$__rate_interval]))) and on (namespace, pod) (kube_pod_info{cluster=\"$cluster\",namespace=~\"$namespace\",pod=~\"$pod\"} @ end() or (last_over_time(kube_pod_info{cluster=\"$cluster\",namespace=~\"$namespace\",pod=~\"$pod\"}[$__range] @ end()) unless on () kube_pod_info{cluster=\"$cluster\",namespace=~\"$namespace\",pod=~\"$pod\"} @ end()))",
+       "legendFormat": "{{pod}}"
+      }
+     ],
+     "fieldConfig": {
+      "defaults": {
+       "unit": "Bps",
+       "min": 0,
+       "color": {
+        "mode": "palette-classic-by-name"
+       },
+       "custom": {
+        "lineWidth": 2,
+        "fillOpacity": 0,
+        "showPoints": "never",
+        "spanNulls": 180000,
+        "axisSoftMin": 0
+       },
+       "links": [
+        {
+         "title": "Show only ${__field.labels.pod}",
+         "url": "/d/team-workloads?var-namespace=${__field.labels.namespace}&${workload:queryparam}&var-pod=${__field.labels.pod}&${cluster:queryparam}&${level:queryparam}&${search:queryparam}&${__url_time_range}&var-graphpick=$__all"
+        }
+       ]
+      },
+      "overrides": []
+     },
+     "options": {
+      "legend": {
+       "showLegend": false,
+       "displayMode": "list",
+       "placement": "bottom",
+       "calcs": []
+      },
+      "tooltip": {
+       "mode": "multi",
+       "sort": "desc",
+       "hideZeros": false
+      }
+     }
+    },
+    {
+     "id": 25,
+     "type": "timeseries",
+     "title": "Network out by pod",
+     "description": "",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "gridPos": {
+      "h": 9,
+      "w": 12,
+      "x": 12,
+      "y": 96
+     },
+     "targets": [
+      {
+       "refId": "A",
+       "datasource": {
+        "type": "prometheus",
+        "uid": "${ds_metrics}"
+       },
+       "expr": "(sum by (namespace, pod) (rate(container_network_transmit_bytes_total{cluster=\"$cluster\",namespace=~\"$namespace\",pod=~\"$pod\"}[$__rate_interval]))) and on (namespace, pod) (kube_pod_info{cluster=\"$cluster\",namespace=~\"$namespace\",pod=~\"$pod\"} @ end() or (last_over_time(kube_pod_info{cluster=\"$cluster\",namespace=~\"$namespace\",pod=~\"$pod\"}[$__range] @ end()) unless on () kube_pod_info{cluster=\"$cluster\",namespace=~\"$namespace\",pod=~\"$pod\"} @ end()))",
+       "legendFormat": "{{pod}}"
+      }
+     ],
+     "fieldConfig": {
+      "defaults": {
+       "unit": "Bps",
+       "min": 0,
+       "color": {
+        "mode": "palette-classic-by-name"
+       },
+       "custom": {
+        "lineWidth": 2,
+        "fillOpacity": 0,
+        "showPoints": "never",
+        "spanNulls": 180000,
+        "axisSoftMin": 0
+       },
+       "links": [
+        {
+         "title": "Show only ${__field.labels.pod}",
+         "url": "/d/team-workloads?var-namespace=${__field.labels.namespace}&${workload:queryparam}&var-pod=${__field.labels.pod}&${cluster:queryparam}&${level:queryparam}&${search:queryparam}&${__url_time_range}&var-graphpick=$__all"
+        }
+       ]
+      },
+      "overrides": []
+     },
+     "options": {
+      "legend": {
+       "showLegend": false,
+       "displayMode": "list",
+       "placement": "bottom",
+       "calcs": []
+      },
+      "tooltip": {
+       "mode": "multi",
+       "sort": "desc",
+       "hideZeros": false
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

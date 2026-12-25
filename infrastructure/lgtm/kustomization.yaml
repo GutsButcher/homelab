@@ -15,6 +15,22 @@ resources:
   - grafana-admin-sealed.yaml
   - grafana-httproute.yaml
 
+# Shown by Grafana (dashboardProviders in values/grafana.yaml)
+configMapGenerator:
+  - name: grafana-dashboards
+    files:
+      - dashboards/cluster.json
+      - dashboards/control-plane.json
+      - dashboards/fleet.json
+      - dashboards/network.json
+      - dashboards/nodes.json
+      - dashboards/requests.json
+      - dashboards/resources.json
+      - dashboards/volumes.json
+      - dashboards/workloads.json
+    options:
+      disableNameSuffixHash: true # values/grafana.yaml refers to this exact name
+
 helmCharts:
   # --- MIMIR ---------------------------------------------------------------
   - name: mimir-distributed
