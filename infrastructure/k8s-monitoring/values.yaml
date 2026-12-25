@@ -107,6 +107,16 @@ clusterMetrics:
     metricsTuning:
       includeMetrics: [kube_limitrange] # Resources dashboard: which namespaces have defaults
 
+# Apps' own /metrics. Opt-in, per pod, with annotations:
+#   k8s.grafana.com/scrape: "true"
+#   k8s.grafana.com/metrics.portName: <the container port's name>
+# Annotated so far: PostgreSQL (infrastructure/cnpg/cluster/cluster.yaml).
+annotationAutodiscovery:
+  enabled: true
+  collector: alloy-metrics
+  destinations:
+    - mimir
+
 telemetryServices:
   kube-state-metrics:
     enabled: true

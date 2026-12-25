@@ -52,6 +52,14 @@ spec:
       max_connections: "200"
       shared_buffers: 256MB
 
+  # Alloy scrapes each instance's metrics, port 9187 (infrastructure/k8s-monitoring).
+  # The operator copies these to the pods. It copies them to the Services too, but those
+  # have no port named `metrics`, so nothing is scraped twice.
+  inheritedMetadata:
+    annotations:
+      k8s.grafana.com/scrape: "true"
+      k8s.grafana.com/metrics.portName: metrics
+
   # Backups: the Barman Cloud plugin runs as a sidecar in each instance and archives
   # every WAL segment to the ObjectStore (objectstore.yaml) continuously. Base backups:
   # scheduledbackup.yaml.

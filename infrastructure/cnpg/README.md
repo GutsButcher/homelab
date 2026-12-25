@@ -181,9 +181,11 @@ or corrupted data and failed upgrades, not against losing worker01's disk togeth
 the primary (the replica on gwynbliedd would still have the data). For an off-cluster
 copy, add a second `ObjectStore` (e.g. Cloudflare R2) as a replica destination.
 
-## Not set up yet
+## Monitoring
 
-- **Monitoring.** No Prometheus operator in the cluster, so no `PodMonitor`.
+Alloy (`infrastructure/k8s-monitoring`) scrapes each instance's metrics (`cnpg_*`, port
+9187) into Mimir, found through the annotations in `cluster/cluster.yaml`
+(`inheritedMetadata`). No alerts yet.
 
 ## Protections
 
