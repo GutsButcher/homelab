@@ -455,6 +455,10 @@ hostMetrics:
         - node_disk_io_time_seconds_total
         - node_disk_read_bytes_total
         - node_disk_written_bytes_total
+        - node_disk_reads_completed_total
+        - node_disk_writes_completed_total
+        - node_disk_read_time_seconds_total
+        - node_disk_write_time_seconds_total
         - node_vmstat_oom_kill
         - node_timex_sync_status
         - node_nf_conntrack_entries

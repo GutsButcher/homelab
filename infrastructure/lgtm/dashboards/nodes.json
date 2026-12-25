@@ -676,7 +676,7 @@
       "type": "prometheus",
       "uid": "${ds_metrics}"
      },
-     "expr": "max by (cluster, node) (label_replace(max by (cluster, instance) (rate(node_disk_io_time_seconds_total{cluster=~\"$clusters\",instance=~\"$node\"}[$__rate_interval])), \"node\", \"$1\", \"instance\", \"(.+)\"))",
+     "expr": "max by (cluster, node) (label_replace(max by (cluster, instance) (rate(node_disk_io_time_seconds_total{device!~\"dm-.*\",cluster=~\"$clusters\",instance=~\"$node\"}[$__rate_interval])), \"node\", \"$1\", \"instance\", \"(.+)\"))",
      "instant": true,
      "range": false,
      "format": "table"
@@ -2379,7 +2379,7 @@
    "id": 10,
    "type": "timeseries",
    "title": "Disk busy",
-   "description": "Share of time the busiest disk was working.",
+   "description": "Share of time the busiest disk was working. NVMe disks do many things at once, so a high value alone does not mean slow: check the response time below.",
    "datasource": {
     "type": "prometheus",
     "uid": "${ds_metrics}"
@@ -2397,7 +2397,7 @@
       "type": "prometheus",
       "uid": "${ds_metrics}"
      },
-     "expr": "max by (cluster, node) (label_replace(max by (cluster, instance) (rate(node_disk_io_time_seconds_total{cluster=~\"$clusters\",instance=~\"$node\"}[$__rate_interval])), \"node\", \"$1\", \"instance\", \"(.+)\"))",
+     "expr": "max by (cluster, node) (label_replace(max by (cluster, instance) (rate(node_disk_io_time_seconds_total{device!~\"dm-.*\",cluster=~\"$clusters\",instance=~\"$node\"}[$__rate_interval])), \"node\", \"$1\", \"instance\", \"(.+)\"))",
      "legendFormat": "{{node}}"
     }
    ],
@@ -2462,7 +2462,7 @@
       "type": "prometheus",
       "uid": "${ds_metrics}"
      },
-     "expr": "max by (cluster, node) (label_replace(sum by (cluster, instance) (rate(node_disk_read_bytes_total{cluster=~\"$clusters\",instance=~\"$node\"}[$__rate_interval])), \"node\", \"$1\", \"instance\", \"(.+)\"))",
+     "expr": "max by (cluster, node) (label_replace(sum by (cluster, instance) (rate(node_disk_read_bytes_total{device!~\"dm-.*\",cluster=~\"$clusters\",instance=~\"$node\"}[$__rate_interval])), \"node\", \"$1\", \"instance\", \"(.+)\"))",
      "legendFormat": "{{node}}"
     }
    ],
@@ -2525,13 +2525,139 @@
       "type": "prometheus",
       "uid": "${ds_metrics}"
      },
-     "expr": "max by (cluster, node) (label_replace(sum by (cluster, instance) (rate(node_disk_written_bytes_total{cluster=~\"$clusters\",instance=~\"$node\"}[$__rate_interval])), \"node\", \"$1\", \"instance\", \"(.+)\"))",
+     "expr": "max by (cluster, node) (label_replace(sum by (cluster, instance) (rate(node_disk_written_bytes_total{device!~\"dm-.*\",cluster=~\"$clusters\",instance=~\"$node\"}[$__rate_interval])), \"node\", \"$1\", \"instance\", \"(.+)\"))",
      "legendFormat": "{{node}}"
     }
    ],
    "fieldConfig": {
     "defaults": {
      "unit": "Bps",
+     "min": 0,
+     "color": {
+      "mode": "palette-classic-by-name"
+     },
+     "custom": {
+      "lineWidth": 2,
+      "fillOpacity": 0,
+      "showPoints": "never",
+      "spanNulls": 180000,
+      "axisSoftMin": 0
+     },
+     "links": [
+      {
+       "title": "Show only ${__field.labels.node}",
+       "url": "/d/admin-nodes?${clusters:queryparam}&var-node=${__field.labels.node}&${__url_time_range}"
+      }
+     ]
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "showLegend": false,
+     "displayMode": "list",
+     "placement": "bottom",
+     "calcs": []
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc",
+     "hideZeros": false
+    }
+   }
+  },
+  {
+   "id": 17,
+   "type": "timeseries",
+   "title": "Disk operations",
+   "description": "Reads and writes per second, all disks of the node. Many small ones slow a disk down more than a few big ones.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${ds_metrics}"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 0,
+    "y": 55
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "max by (cluster, node) (label_replace(sum by (cluster, instance) (rate(node_disk_reads_completed_total{device!~\"dm-.*\",cluster=~\"$clusters\",instance=~\"$node\"}[$__rate_interval])) + sum by (cluster, instance) (rate(node_disk_writes_completed_total{device!~\"dm-.*\",cluster=~\"$clusters\",instance=~\"$node\"}[$__rate_interval])), \"node\", \"$1\", \"instance\", \"(.+)\"))",
+     "legendFormat": "{{node}}"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "iops",
+     "min": 0,
+     "color": {
+      "mode": "palette-classic-by-name"
+     },
+     "custom": {
+      "lineWidth": 2,
+      "fillOpacity": 0,
+      "showPoints": "never",
+      "spanNulls": 180000,
+      "axisSoftMin": 0
+     },
+     "links": [
+      {
+       "title": "Show only ${__field.labels.node}",
+       "url": "/d/admin-nodes?${clusters:queryparam}&var-node=${__field.labels.node}&${__url_time_range}"
+      }
+     ]
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "showLegend": false,
+     "displayMode": "list",
+     "placement": "bottom",
+     "calcs": []
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc",
+     "hideZeros": false
+    }
+   }
+  },
+  {
+   "id": 18,
+   "type": "timeseries",
+   "title": "Disk response time",
+   "description": "How long one read or write takes on average, waiting included. The best sign of a slow disk: an SSD normally stays below a few milliseconds.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${ds_metrics}"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 12,
+    "y": 55
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds_metrics}"
+     },
+     "expr": "max by (cluster, node) (label_replace((sum by (cluster, instance) (rate(node_disk_read_time_seconds_total{device!~\"dm-.*\",cluster=~\"$clusters\",instance=~\"$node\"}[$__rate_interval])) + sum by (cluster, instance) (rate(node_disk_write_time_seconds_total{device!~\"dm-.*\",cluster=~\"$clusters\",instance=~\"$node\"}[$__rate_interval]))) / (sum by (cluster, instance) (rate(node_disk_reads_completed_total{device!~\"dm-.*\",cluster=~\"$clusters\",instance=~\"$node\"}[$__rate_interval])) + sum by (cluster, instance) (rate(node_disk_writes_completed_total{device!~\"dm-.*\",cluster=~\"$clusters\",instance=~\"$node\"}[$__rate_interval]))), \"node\", \"$1\", \"instance\", \"(.+)\"))",
+     "legendFormat": "{{node}}"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "s",
      "min": 0,
      "color": {
       "mode": "palette-classic-by-name"
@@ -2579,7 +2705,7 @@
     "h": 9,
     "w": 24,
     "x": 0,
-    "y": 55
+    "y": 63
    },
    "targets": [
     {
@@ -2875,7 +3001,7 @@
     "h": 1,
     "w": 24,
     "x": 0,
-    "y": 64
+    "y": 72
    },
    "panels": []
   },
@@ -2892,7 +3018,7 @@
     "h": 7,
     "w": 24,
     "x": 0,
-    "y": 65
+    "y": 73
    },
    "targets": [
     {
@@ -2935,7 +3061,7 @@
     "h": 10,
     "w": 24,
     "x": 0,
-    "y": 72
+    "y": 80
    },
    "targets": [
     {
