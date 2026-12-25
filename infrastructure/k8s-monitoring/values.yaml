@@ -1,0 +1,150 @@
+cluster:
+  name: homelab
+
+global:
+  scrapeInterval: "60s"
+
+destinations:
+  loki:
+    type: loki
+    url: http://loki-gateway.monitoring.svc.cluster.local/loki/api/v1/push
+    auth:
+      type: basic
+      usernameKey: username
+      passwordKey: password
+    # The gateways' own secret (infrastructure/lgtm/lgtm-gateway-auth-sealed.yaml)
+    secret:
+      create: false
+      name: lgtm-gateway-auth
+      namespace: monitoring
+
+  mimir:
+    type: prometheus
+    url: http://mimir-gateway.monitoring.svc.cluster.local/api/v1/push
+    auth:
+      type: basic
+      usernameKey: username
+      passwordKey: password
+    # The gateways' own secret (infrastructure/lgtm/lgtm-gateway-auth-sealed.yaml)
+    secret:
+      create: false
+      name: lgtm-gateway-auth
+      namespace: monitoring
+
+collectors:
+  alloy-metrics:
+    enabled: true
+    presets:
+      - clustered
+      - statefulset # one pod; without it Alloy defaults to one per node (daemonset)
+    alloy:
+      resources:
+        requests:
+          cpu: 100m
+          memory: 256Mi
+        limits:
+          memory: 1Gi
+  alloy-logs:
+    enabled: true
+    presets:
+      - filesystem-log-reader
+      - daemonset
+    alloy: # per node
+      resources:
+        requests:
+          cpu: 50m
+          memory: 128Mi
+        limits:
+          memory: 512Mi
+  # Events come from the Kubernetes API: more than one pod would send duplicates
+  alloy-singleton:
+    enabled: true
+    presets:
+      - singleton
+    alloy:
+      resources:
+        requests:
+          cpu: 20m
+          memory: 128Mi
+        limits:
+          memory: 256Mi
+
+# Helm install/uninstall jobs only, not needed with Argo
+alloy-operator:
+  waitForAlloyRemoval:
+    enabled: false
+  resources:
+    requests:
+      cpu: 10m
+      memory: 64Mi
+    limits:
+      memory: 256Mi
+
+clusterEvents:
+  enabled: true
+  collector: alloy-singleton
+  destinations:
+    - loki
+
+podLogsViaLoki:
+  enabled: true
+  collector: alloy-logs
+  destinations:
+    - loki
+
+nodeLogs:
+  enabled: true
+  collector: alloy-logs
+  destinations:
+    - loki
+
+clusterMetrics:
+  enabled: true
+  collector: alloy-metrics
+  destinations:
+    - mimir
+  kube-state-metrics:
+    metricsTuning:
+      includeMetrics: [kube_limitrange] # Resources dashboard: which namespaces have defaults
+
+telemetryServices:
+  kube-state-metrics:
+    enabled: true
+    deploy: true
+    resources:
+      requests:
+        cpu: 10m
+        memory: 64Mi
+      limits:
+        memory: 256Mi
+  node-exporter:
+    enabled: true
+    deploy: true
+    resources:
+      requests:
+        cpu: 10m
+        memory: 32Mi
+      limits:
+        memory: 128Mi
+
+hostMetrics:
+  enabled: true
+  collector: alloy-metrics
+  destinations: [mimir]
+  linuxHosts:
+    enabled: true
+    # Added to the chart's short list, for the Nodes and Network dashboards: about 20 series per node.
+    # The chart's full list (useIntegrationAllowList) is hundreds per node.
+    metricsTuning:
+      includeMetrics:
+        - node_boot_time_seconds
+        - node_load5
+        - node_disk_io_time_seconds_total
+        - node_disk_read_bytes_total
+        - node_disk_written_bytes_total
+        - node_vmstat_oom_kill
+        - node_timex_sync_status
+        - node_nf_conntrack_entries
+        - node_nf_conntrack_entries_limit
+        - node_netstat_Tcp_OutSegs
+        - node_netstat_Tcp_RetransSegs
