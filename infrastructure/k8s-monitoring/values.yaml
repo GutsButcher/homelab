@@ -31,6 +31,20 @@ destinations:
       name: lgtm-gateway-auth
       namespace: monitoring
 
+  # Traces only. No login: Tempo is only reachable inside the cluster.
+  tempo:
+    type: otlp
+    url: http://tempo.monitoring.svc.cluster.local:4317
+    protocol: grpc
+    tls:
+      insecure: true
+    metrics:
+      enabled: false
+    logs:
+      enabled: false
+    traces:
+      enabled: true
+
 collectors:
   alloy-metrics:
     enabled: true
@@ -69,6 +83,243 @@ collectors:
         limits:
           memory: 256Mi
 
+  # Beyla (built into Alloy) watches traffic from the kernel (eBPF), without changing the apps:
+  #   requests of each app                    -> Mimir (Requests dashboard) and Tempo (one trace per request)
+  #   traffic with the outside of the cluster -> Mimir (Network dashboard)
+  # In its own pod, so that the log collector doesn't need these permissions.
+  alloy-beyla:
+    enabled: true
+    presets:
+      - daemonset
+    includeDestinations: [mimir, tempo]
+    extraConfig: |
+      beyla.ebpf "default" {
+        attributes {
+          sanitize_sql_query_text = true // no real values from SQL queries in the traces
+          kubernetes {
+            enable       = "true"
+            cluster_name = "homelab"
+          }
+          select {
+            attr    = "beyla_network_flow_bytes"
+            include = ["k8s.src.type", "k8s.src.namespace", "k8s.src.owner.name", "src.cidr", "src.address", "k8s.dst.type", "k8s.dst.namespace", "k8s.dst.owner.name", "dst.cidr", "dst.address"]
+          }
+        }
+
+        // Every app is watched, new ones too. Left out: the infrastructure, whose constant internal
+        // calls would drown the apps (Tempo saves traces to rustfs: each trace would make a new one).
+        discovery {
+          instrument {
+            kubernetes {
+              namespace = "*"
+            }
+          }
+          exclude_instrument {
+            kubernetes {
+              namespace = "{argocd,cert-manager,cnpg-system,kube-*,monitoring,newt,postgres,rustfs}"
+            }
+          }
+        }
+
+        // Health checks every few seconds would hide the real requests
+        routes {
+          ignored_patterns = ["/health", "/healthz", "/ready", "/alive", "/api/health", "/api/healthcheck", "/api/v1/config"]
+          ignore_mode      = "all"
+          unmatched        = "heuristic" // /user/123 -> /user/*
+        }
+
+        // Beyla reserves kernel memory for busy servers (330 MB per node). -2 = a quarter of that.
+        ebpf {
+          maps_config {
+            global_scale_factor = -2
+          }
+        }
+
+        // Would load code into running Node.js apps (Linkwarden, Homepage). Not needed for the basics.
+        nodejs {
+          enabled = false
+        }
+
+        metrics {
+          features         = ["application_red", "network"]
+          instrumentations = ["*"]
+          buckets {
+            duration_histogram = [0.01, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10]
+          }
+          network {
+            // private ranges, then "everything else" = internet. 169.254 = link-local, 224 = multicast: dropped below
+            cidrs = ["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "100.64.0.0/10", "169.254.0.0/16", "224.0.0.0/4", "0.0.0.0/0"]
+          }
+        }
+
+        output {
+          traces = [otelcol.processor.attributes.tempo.input]
+        }
+      }
+
+      prometheus.scrape "beyla" {
+        targets         = beyla.ebpf.default.targets
+        job_name        = "beyla"
+        scrape_interval = "60s"
+        forward_to      = [prometheus.relabel.requests.receiver, prometheus.relabel.network.receiver]
+      }
+
+      // Requests: same label names as the other metrics (namespace, workload, pod)
+      prometheus.relabel "requests" {
+        rule {
+          source_labels = ["__name__"]
+          regex         = "(http|rpc|db|messaging)_.+"
+          action        = "keep"
+        }
+        rule {
+          source_labels = ["k8s_namespace_name"]
+          target_label  = "namespace"
+        }
+        rule {
+          source_labels = ["k8s_owner_name"]
+          target_label  = "workload"
+        }
+        rule {
+          source_labels = ["k8s_pod_name"]
+          target_label  = "pod"
+        }
+        rule {
+          source_labels = ["k8s_container_name"]
+          target_label  = "container"
+        }
+        rule {
+          regex  = "k8s_.*|service_.*|exported_.*|telemetry_.*|host_.*|os_.*"
+          action = "labeldrop"
+        }
+        forward_to = [prometheus.remote_write.mimir.receiver]
+      }
+
+      prometheus.relabel "network" {
+        // Keep only traffic between a node or pod of this cluster and something that is not part of the cluster.
+        // seen_as = Pod or Node. Pod traffic that leaves through NAT is counted twice, once as the pod and once as its
+        // node: never add the two together. Node = the node's own processes, host network pods and that NAT traffic.
+        rule {
+          source_labels = ["__name__", "k8s_src_type", "k8s_dst_type"]
+          regex         = "up;;|beyla_network_flow_bytes_total;((Pod|Node);|;(Pod|Node))"
+          action        = "keep"
+        }
+        rule {
+          source_labels = ["k8s_src_type", "k8s_dst_type"]
+          separator     = ""
+          target_label  = "seen_as"
+        }
+        rule {
+          source_labels = ["src_cidr", "dst_cidr"]
+          regex         = ".*(169\\.254|224\\.0).*"
+          action        = "drop"
+        }
+        rule {
+          source_labels = ["k8s_src_type"]
+          regex         = "Pod|Node"
+          target_label  = "direction"
+          replacement   = "outbound"
+        }
+        rule {
+          source_labels = ["k8s_dst_type"]
+          regex         = "Pod|Node"
+          target_label  = "direction"
+          replacement   = "inbound"
+        }
+        // one side is always empty, so joining both sides gives our side, or the remote side
+        rule {
+          source_labels = ["k8s_src_namespace", "k8s_dst_namespace"]
+          separator     = ""
+          target_label  = "namespace"
+        }
+        rule {
+          source_labels = ["k8s_src_owner_name", "k8s_dst_owner_name"]
+          separator     = ""
+          target_label  = "workload"
+        }
+        rule {
+          source_labels = ["direction", "src_cidr", "dst_cidr"]
+          regex         = "outbound;.*;(.+)|inbound;(.+);.*"
+          target_label  = "remote_cidr"
+          replacement   = "$1$2"
+        }
+        rule {
+          source_labels = ["direction", "src_address", "dst_address"]
+          regex         = "outbound;.*;(.+)|inbound;(.+);.*"
+          target_label  = "remote_ip"
+          replacement   = "$1$2"
+        }
+        // our side's address: also keeps two pods of one workload that talk to the same remote IP apart
+        rule {
+          source_labels = ["direction", "src_address", "dst_address"]
+          regex         = "outbound;(.+);.*|inbound;.*;(.+)"
+          target_label  = "local_ip"
+          replacement   = "$1$2"
+        }
+        rule {
+          source_labels = ["remote_cidr"]
+          regex         = ".+"
+          target_label  = "remote"
+          replacement   = "private"
+        }
+        rule {
+          source_labels = ["remote_cidr"]
+          regex         = "0\\.0\\.0\\.0/0"
+          target_label  = "remote"
+          replacement   = "internet"
+        }
+        rule {
+          regex  = "k8s_.*|src_.*|dst_.*"
+          action = "labeldrop"
+        }
+        forward_to = [prometheus.remote_write.mimir.receiver]
+      }
+    alloy:
+      resources:
+        requests:
+          cpu: 50m
+          memory: 512Mi
+        limits:
+          memory: 1Gi
+      # Not privileged: only what Beyla needs to look into other processes and read network counters
+      securityContext:
+        privileged: false
+        runAsUser: 0
+        runAsGroup: 0
+        capabilities:
+          drop: [ALL]
+          add: [BPF, PERFMON, NET_RAW, SYS_PTRACE, DAC_READ_SEARCH, CHECKPOINT_RESTORE]
+        seccompProfile:
+          type: RuntimeDefault
+        appArmorProfile:
+          type: Unconfined # the default profile blocks looking into other processes
+    controller:
+      hostPID: true # to see the processes of all pods on the node
+      hostNetwork: true # to see the traffic of all pods on the node
+      dnsPolicy: ClusterFirstWithHostNet
+    configReloader:
+      # The defaults, but not on port 8080 of the node
+      customArgs:
+        - --watched-dir=/etc/alloy
+        - --reload-url=http://localhost:12345/-/reload
+        - --listen-address=127.0.0.1:12346
+    # Only read what turns an IP address or process into a pod name, plus the Mimir login. The default allows all Secrets.
+    rbac:
+      rules:
+        - apiGroups: [""]
+          resources: [secrets]
+          resourceNames: [lgtm-gateway-auth]
+          verbs: [get]
+        - apiGroups: [""]
+          resources: [pods, services]
+          verbs: [get, list, watch]
+        - apiGroups: [apps]
+          resources: [replicasets]
+          verbs: [get, list, watch]
+      clusterRules:
+        - apiGroups: [""]
+          resources: [nodes]
+          verbs: [get, list, watch]
+
 # Helm install/uninstall jobs only, not needed with Argo
 alloy-operator:
   waitForAlloyRemoval:
@@ -106,16 +357,68 @@ clusterMetrics:
   kube-state-metrics:
     metricsTuning:
       includeMetrics: [kube_limitrange] # Resources dashboard: which namespaces have defaults
+  # Control plane dashboard. k3s runs the API server, scheduler, controllers and its database
+  # (kine) in one process, so this one target has them all. It exposes about 90,000 series:
+  # only take the listed ones.
+  apiServer:
+    enabled: true
+    metricsTuning:
+      includeMetrics:
+        - apiserver_request_total
+        - apiserver_request_duration_seconds_bucket
+        - apiserver_current_inflight_requests
+        - apiserver_storage_size_bytes
+        - etcd_request_errors_total
+        - kine_sql_time_seconds_(sum|count)
+        - kine_sql_total
+        - scheduler_pending_pods
+        - scheduler_schedule_attempts_total
+        - workqueue_depth
+        - process_start_time_seconds
+    extraMetricProcessingRules: |
+      // Latency: only normal requests (a watch stays open for minutes), and 6 of the 24 steps
+      rule {
+        source_labels = ["__name__", "verb"]
+        regex         = "apiserver_request_duration_seconds_bucket;(WATCH|CONNECT|WATCHLIST)"
+        action        = "drop"
+      }
+      rule {
+        source_labels = ["__name__", "le"]
+        regex         = "apiserver_request_duration_seconds_bucket;(0\\.005|0\\.025|0\\.2|0\\.4|0\\.6|0\\.8|1\\.25|1\\.5|2|3|4|6|8|10|15|20|30|45|60)(\\.0)?"
+        action        = "drop"
+      }
+  # CoreDNS
+  kubeDNS:
+    enabled: true
+    metricsTuning:
+      includeMetrics:
+        - coredns_dns_requests_total
+        - coredns_dns_responses_total
+        - coredns_dns_request_duration_seconds_bucket
+        - coredns_cache_(hits|misses)_total
+        - coredns_forward_healthcheck_broken_total
+        - coredns_panics_total
+  kubelet:
+    metricsTuning:
+      includeMetrics: [k3s_certificate_expiration_seconds] # Control plane dashboard, both nodes
 
 # Apps' own /metrics. Opt-in, per pod, with annotations:
 #   k8s.grafana.com/scrape: "true"
 #   k8s.grafana.com/metrics.portName: <the container port's name>
-# Annotated so far: PostgreSQL (infrastructure/cnpg/cluster/cluster.yaml).
+# Annotated so far: PostgreSQL (infrastructure/cnpg/cluster/cluster.yaml) and
+# Traefik (infrastructure/gateway-api/traefik/helmchartconfig.yaml).
 annotationAutodiscovery:
   enabled: true
   collector: alloy-metrics
   destinations:
     - mimir
+  extraMetricProcessingRules: |
+    // Traefik: httproute-linkwarden-linkwarden-gw-... -> route="linkwarden-linkwarden" (namespace-name)
+    rule {
+      source_labels = ["__name__", "service"]
+      regex         = "traefik_service_.+;httproute-(.+)-gw-kube-system-traefik-gateway-.+"
+      target_label  = "route"
+    }
 
 telemetryServices:
   kube-state-metrics:
