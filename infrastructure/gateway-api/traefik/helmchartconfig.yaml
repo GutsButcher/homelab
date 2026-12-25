@@ -17,3 +17,13 @@ spec:
       enabled: false
     gateway:
       enabled: false
+    # Requests, errors and response times of every site -> Grafana, Requests dashboard
+    # (read by annotationAutodiscovery in infrastructure/k8s-monitoring)
+    deployment:
+      podAnnotations:
+        k8s.grafana.com/scrape: "true"
+        k8s.grafana.com/metrics.portName: metrics
+    metrics:
+      prometheus:
+        # seconds; the default (0.1, 0.3, 1.2, 5) is too coarse to see a site getting slower
+        buckets: "0.01,0.05,0.1,0.25,0.5,1,2.5,5,10"
