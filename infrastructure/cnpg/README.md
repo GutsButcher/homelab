@@ -98,8 +98,10 @@ Use the app name for the database and role: letters, digits and `_`.
 ### Remove a database
 
 Deleting the `Database` / `DatabaseRole` manifests leaves the database and role in
-PostgreSQL (reclaim policy `retain`). To drop them, first set `ensure: absent` on both
-and push, then delete the files.
+PostgreSQL (reclaim policy `retain`). To drop them, first set `ensure: absent` on the
+`Database` and `databaseRoleReclaimPolicy: delete` on the `DatabaseRole` (it doesn't
+support `ensure: absent`) and push. Once the database is gone, delete the files and push
+again: that drops the role.
 
 ## Upgrades
 

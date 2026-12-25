@@ -8,6 +8,7 @@ spec:
   cluster:
     name: postgres
   name: wallabag
+  databaseRoleReclaimPolicy: delete
   login: true
   password:
     mode: secret
@@ -21,4 +22,5 @@ spec:
   cluster:
     name: postgres
   name: wallabag
+  ensure: absent
   owner: wallabag
