@@ -1,0 +1,40 @@
+# linkwarden.gwynbliedd.com. Public, no Pangolin SSO (infrastructure/newt/blueprint.yaml):
+# the mobile apps and browser extension use its API and can't get through a Pangolin
+# login. Linkwarden does its own auth; registration is off.
+#
+# X-Forwarded-Proto: Pangolin terminates TLS, so Traefik gets plain http and would tell
+# Linkwarden `http`. Pangolin redirects all http to https, so every request here was https.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: linkwarden
+  labels:
+    app.kubernetes.io/name: linkwarden
+  annotations:
+    gethomepage.dev/enabled: "true"
+    gethomepage.dev/name: Linkwarden
+    gethomepage.dev/description: Bookmarks and saved pages
+    gethomepage.dev/group: Apps
+    gethomepage.dev/icon: linkwarden.png
+    gethomepage.dev/href: https://linkwarden.gwynbliedd.com
+spec:
+  parentRefs:
+    - name: traefik-gateway
+      namespace: kube-system
+      sectionName: web
+  hostnames:
+    - linkwarden.gwynbliedd.com
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /
+      filters:
+        - type: RequestHeaderModifier
+          requestHeaderModifier:
+            set:
+              - name: X-Forwarded-Proto
+                value: https
+      backendRefs:
+        - name: linkwarden
+          port: 80

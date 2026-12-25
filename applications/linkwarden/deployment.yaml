@@ -1,0 +1,167 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: linkwarden
+  labels:
+    app.kubernetes.io/name: linkwarden
+spec:
+  replicas: 1
+  revisionHistoryLimit: 3
+  # One pod owns the volume, and only one should run migrations.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: linkwarden
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: linkwarden
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000 # makes /data/data writable for it
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        # The first account ever created is the server admin, and normally whoever opens
+        # /register first gets it. This site is public, so registration is always off and
+        # the admin is created here instead: with no users yet, start the web server on
+        # localhost with registration on, and register `admin` through its own API.
+        # Fails (and is retried) until the database is reachable.
+        - name: migrate-and-create-admin
+          image: ghcr.io/linkwarden/linkwarden:v2.18.0 # same tag as the app container
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          command:
+            - bash
+            - -c
+            - |
+              set -eu
+              export PATH=/data/node_modules/.bin:$PATH
+              prisma migrate deploy --schema=/data/packages/prisma/schema.prisma
+              cd /data/apps/web
+              users=$(node -e '
+                const { PrismaClient } = require("@prisma/client");
+                const db = new PrismaClient();
+                db.user.count().then((n) => { console.log(n); return db.$disconnect(); });')
+              if [ "$users" != 0 ]; then echo "$users user(s): nothing to create"; exit 0; fi
+              echo "no users: creating admin"
+              NEXT_PUBLIC_DISABLE_REGISTRATION=false next start -H 127.0.0.1 -p 3001 &
+              trap 'kill $! 2>/dev/null || true' EXIT
+              until curl -sf -o /dev/null http://127.0.0.1:3001/api/v1/config; do
+                kill -0 $! # stop if the server died
+                sleep 1
+              done
+              node -e '
+                fetch("http://127.0.0.1:3001/api/v1/users", {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ name: "Admin", username: "admin", password: process.env.ADMIN_PASSWORD }),
+                }).then(async (r) => {
+                  if (r.status !== 201) throw new Error(r.status + " " + (await r.text()));
+                  console.log("admin created");
+                });'
+          envFrom:
+            - configMapRef:
+                name: linkwarden-env
+          env:
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: linkwarden-db
+                  key: password
+            # The shared CNPG cluster (infrastructure/cnpg). $(DB_PASSWORD) is hex.
+            - name: DATABASE_URL
+              value: postgresql://linkwarden:$(DB_PASSWORD)@postgres-rw.postgres.svc.cluster.local:5432/linkwarden
+            - name: AUTH_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: linkwarden
+                  key: AUTH_SECRET
+            - name: ADMIN_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: linkwarden
+                  key: ADMIN_PASSWORD
+          resources:
+            requests:
+              cpu: 100m
+              memory: 512Mi
+            limits:
+              memory: 1Gi
+      containers:
+        - name: linkwarden
+          # Upgrade: this tag and the init container's. Migrations run on the next start.
+          # https://github.com/linkwarden/linkwarden/releases
+          image: ghcr.io/linkwarden/linkwarden:v2.18.0
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          envFrom:
+            - configMapRef:
+                name: linkwarden-env
+          env:
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: linkwarden-db
+                  key: password
+            - name: DATABASE_URL
+              value: postgresql://linkwarden:$(DB_PASSWORD)@postgres-rw.postgres.svc.cluster.local:5432/linkwarden
+            - name: AUTH_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: linkwarden
+                  key: AUTH_SECRET
+            - name: MEILI_MASTER_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: linkwarden
+                  key: MEILI_MASTER_KEY
+          ports:
+            - name: http
+              containerPort: 3000
+              protocol: TCP
+          startupProbe:
+            httpGet:
+              path: /api/v1/config
+              port: http
+            periodSeconds: 5
+            failureThreshold: 60
+          readinessProbe:
+            httpGet:
+              path: /api/v1/config
+              port: http
+            periodSeconds: 15
+            timeoutSeconds: 5
+          # TCP only: archiving a heavy page can make the web server slow to answer.
+          livenessProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 30
+          resources:
+            requests:
+              cpu: 100m
+              memory: 768Mi
+            # Headless Chromium runs in here while a page is archived.
+            limits:
+              memory: 3Gi
+          volumeMounts:
+            - name: data
+              mountPath: /data/data
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: linkwarden-data

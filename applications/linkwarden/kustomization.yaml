@@ -1,0 +1,39 @@
+# Linkwarden: bookmarks, with a saved copy of every page. Replaced wallabag.
+#
+#   URL       https://linkwarden.gwynbliedd.com   (public: the mobile apps and extension need it)
+#   Login     user `admin`, password in the Secret `linkwarden` (ADMIN_PASSWORD), set on
+#             the first start. Change it in the UI: later starts don't touch it.
+#   Database  linkwarden on the shared CNPG cluster (infrastructure/cnpg/cluster/linkwarden.yaml)
+#   Files     PVC linkwarden-data (saved pages, uploads)
+#   Search    Meilisearch (meilisearch.yaml), in-cluster only
+#   Email     none: users log in with a username, and the admin resets passwords
+#
+# Upgrade: the image tag in deployment.yaml (both containers). Migrations run on start.
+# Check whether the release's docker-compose.yml moved to another Meilisearch.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: linkwarden
+
+resources:
+  - namespace.yaml
+  - linkwarden-db-sealed.yaml   # DB password, same value as in infrastructure/cnpg/cluster
+  - linkwarden-sealed.yaml      # AUTH_SECRET, MEILI_MASTER_KEY, ADMIN_PASSWORD
+  - pvc.yaml
+  - meilisearch.yaml
+  - deployment.yaml
+  - service.yaml
+  - httproute.yaml
+
+# The hash suffix restarts linkwarden when any of these change.
+# All settings: https://docs.linkwarden.app/self-hosting/environment-variables
+configMapGenerator:
+  - name: linkwarden-env
+    options:
+      labels:
+        app.kubernetes.io/name: linkwarden
+    literals:
+      - AUTH_URL=https://linkwarden.gwynbliedd.com
+      # No public sign-up: the admin adds users from the UI.
+      - NEXT_PUBLIC_DISABLE_REGISTRATION=true
+      - MEILI_HOST=http://meilisearch:7700

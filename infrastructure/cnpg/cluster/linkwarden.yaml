@@ -1,0 +1,24 @@
+# Database and role for linkwarden (applications/linkwarden). Password: linkwarden-db-sealed.yaml here,
+# the same value sealed for the app in applications/linkwarden/linkwarden-db-sealed.yaml.
+apiVersion: postgresql.cnpg.io/v1
+kind: DatabaseRole
+metadata:
+  name: linkwarden
+spec:
+  cluster:
+    name: postgres
+  name: linkwarden
+  login: true
+  password:
+    mode: secret
+    secret: linkwarden-db
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: linkwarden
+spec:
+  cluster:
+    name: postgres
+  name: linkwarden
+  owner: linkwarden

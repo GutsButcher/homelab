@@ -59,7 +59,7 @@ public-resources:
         method: http
 
   # Public on purpose: no `auth` block. Their native clients (Bitwarden apps, extension
-  # and CLI; wallabag's mobile apps and extension) can't get through a Pangolin login.
+  # and CLI; linkwarden's mobile apps and extension) can't get through a Pangolin login.
   # Both apps do their own authentication.
   vaultwarden:
     name: Vaultwarden
@@ -70,10 +70,10 @@ public-resources:
         port: 80
         method: http
 
-  wallabag:
-    name: Wallabag
+  linkwarden:
+    name: Linkwarden
     mode: http
-    full-domain: wallabag.gwynbliedd.com
+    full-domain: linkwarden.gwynbliedd.com
     targets:
       - hostname: traefik.kube-system.svc.cluster.local
         port: 80
