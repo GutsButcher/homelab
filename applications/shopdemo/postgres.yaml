@@ -1,0 +1,22 @@
+# Its own small database, not the shared cluster (infrastructure/cnpg): no backups, and it
+# goes away with the demo. The operator creates the Secret shop-db-app with the login.
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: shop-db
+spec:
+  instances: 1
+  imageName: ghcr.io/cloudnative-pg/postgresql:19.0-202612140810-standard-trixie # same as the shared cluster
+  bootstrap:
+    initdb:
+      database: shop
+      owner: shop
+  storage:
+    storageClass: local-path
+    size: 1Gi
+  resources:
+    requests:
+      cpu: 50m
+      memory: 256Mi
+    limits:
+      memory: 768Mi

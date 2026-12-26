@@ -1,0 +1,30 @@
+# shopdemo.gwynbliedd.com, behind the Pangolin login (infrastructure/newt/blueprint.yaml):
+# the shop has no login of its own.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: shopdemo
+  labels:
+    app.kubernetes.io/part-of: shopdemo
+  annotations:
+    gethomepage.dev/enabled: "true"
+    gethomepage.dev/name: Shop demo
+    gethomepage.dev/description: Practice app for tracing
+    gethomepage.dev/group: Apps
+    gethomepage.dev/icon: mdi-cart
+    gethomepage.dev/href: https://shopdemo.gwynbliedd.com
+spec:
+  parentRefs:
+    - name: traefik-gateway
+      namespace: kube-system
+      sectionName: web
+  hostnames:
+    - shopdemo.gwynbliedd.com
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /
+      backendRefs:
+        - name: order-service
+          port: 8080

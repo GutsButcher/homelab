@@ -1,0 +1,44 @@
+# Shop demo: a small Java shop to practice tracing with Tempo. Nothing in it is worth keeping.
+#
+#   URL     https://shopdemo.gwynbliedd.com   (behind the Pangolin login)
+#   Source  https://github.com/GutsButcher/lgtm-alloy (app/; the code has no tracing in it)
+#
+# What one click on "Place order" does:
+#
+#   browser -> order-service -> its database
+#                            -> inventory-service -> its database
+#                                                 -> pricing-service -> its database
+#                            -> RabbitMQ -> notification-service -> its database
+#
+# Step 1 (now): nothing here is about tracing. Beyla (infrastructure/k8s-monitoring) sees
+# the requests from the kernel and sends them to Tempo.
+#
+# Break it on purpose with the ConfigMap `chaos-config`. It is not in git, so Argo CD never
+# undoes it. The apps pick it up within about a minute, without a restart. For example a
+# database query that takes 3 seconds:
+#
+#   kubectl create configmap chaos-config -n shopdemo -o yaml --dry-run=client \
+#     --from-literal=chaos.properties=CHAOS_DB_QUERY_DELAY_MS=3000 | kubectl apply -f -
+#
+#   CHAOS_DB_QUERY_DELAY_MS     the database query in inventory-service
+#   CHAOS_HTTP_CALL_DELAY_MS    inventory-service itself, before it answers
+#   CHAOS_MQ_CONSUMER_DELAY_MS  notification-service, while it handles a message
+#   CHAOS_ERROR_RATE_PCT        this share of the requests fails
+#
+# Back to normal: the same command with the value 0. Deleting the ConfigMap is not
+# enough: the apps keep the last values they read.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: shopdemo
+
+resources:
+  - namespace.yaml
+  - rabbitmq-sealed.yaml # user and password of RabbitMQ
+  - postgres.yaml
+  - rabbitmq.yaml
+  - order-service.yaml
+  - inventory-service.yaml
+  - pricing-service.yaml
+  - notification-service.yaml
+  - httproute.yaml

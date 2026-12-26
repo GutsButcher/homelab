@@ -119,6 +119,12 @@ collectors:
               namespace = "{argocd,cert-manager,cnpg-system,kube-*,monitoring,newt,postgres,rustfs}"
             }
           }
+          // PostgreSQL in any namespace: its queries already show up on the side of the app
+          exclude_instrument {
+            kubernetes {
+              pod_labels = {"cnpg.io/cluster" = "*"}
+            }
+          }
         }
 
         // Health checks every few seconds would hide the real requests
