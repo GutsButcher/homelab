@@ -83,6 +83,19 @@ collectors:
         limits:
           memory: 256Mi
 
+  # Takes the traces that apps send themselves, and passes them on to Tempo (applicationObservability below)
+  alloy-receiver:
+    enabled: true
+    presets:
+      - deployment
+    alloy:
+      resources:
+        requests:
+          cpu: 20m
+          memory: 128Mi
+        limits:
+          memory: 512Mi
+
   # Beyla (built into Alloy) watches traffic from the kernel (eBPF), without changing the apps:
   #   requests of each app                    -> Mimir (Requests dashboard) and Tempo (one trace per request)
   #   traffic with the outside of the cluster -> Mimir (Network dashboard)
@@ -116,7 +129,7 @@ collectors:
           }
           exclude_instrument {
             kubernetes {
-              namespace = "{argocd,cert-manager,cnpg-system,kube-*,monitoring,newt,postgres,rustfs}"
+              namespace = "{argocd,cert-manager,cnpg-system,kube-*,monitoring,newt,opentelemetry-operator,postgres,rustfs}"
             }
           }
           // PostgreSQL in any namespace: its queries already show up on the side of the app
@@ -425,6 +438,29 @@ annotationAutodiscovery:
       regex         = "traefik_service_.+;httproute-(.+)-gw-kube-system-traefik-gateway-.+"
       target_label  = "route"
     }
+
+# Apps with an OpenTelemetry agent (infrastructure/opentelemetry-operator) send their traces to
+#   http://k8s-monitoring-alloy-receiver.monitoring.svc.cluster.local:4318
+applicationObservability:
+  enabled: true
+  collector: alloy-receiver
+  destinations: [tempo]
+  receivers:
+    otlp:
+      http:
+        enabled: true
+  processors:
+    resourceDetection:
+      enabled: false # would replace the app's host name with Alloy's
+  traces:
+    setSpanNameSemanticConvention: "" # keep the names the app sends ("SELECT customer_order", not "SELECT shop")
+  metrics:
+    enabled: false
+  logs:
+    enabled: false
+  connectors:
+    grafanaCloudMetrics:
+      enabled: false
 
 telemetryServices:
   kube-state-metrics:

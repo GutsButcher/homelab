@@ -1,0 +1,47 @@
+# OpenTelemetry Operator: adds the OpenTelemetry agent to apps that ask for it, without
+# changing their image. An app needs two things (example: applications/shopdemo-agent):
+#
+#   1. an `Instrumentation` object in its namespace: where to send the traces
+#   2. an annotation on its pods: instrumentation.opentelemetry.io/inject-java: "true"
+#      (also inject-nodejs, inject-python, inject-dotnet)
+#
+# The operator changes a pod only while it is being created: after adding or removing the
+# annotation, or changing the Instrumentation object, the pod has to restart.
+#
+# It can run OpenTelemetry Collectors too. Not used here: Alloy does that job.
+# Needs cert-manager (infrastructure/cert-manager) for its webhook's certificate.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - namespace.yaml
+
+helmCharts:
+  # Upgrade: bump `version`. Each chart release pins one operator release, which pins the
+  # agent versions; instrumented apps get the new agent at their next restart. The CRDs are
+  # chart templates, so they upgrade with it. Read first:
+  # https://github.com/open-telemetry/opentelemetry-helm-charts/blob/main/charts/opentelemetry-operator/UPGRADING.md
+  - name: opentelemetry-operator
+    repo: https://open-telemetry.github.io/opentelemetry-helm-charts
+    version: 0.132.0 # operator 0.165.0, Java agent 2.34.0
+    releaseName: opentelemetry-operator
+    namespace: opentelemetry-operator
+    skipTests: true
+    valuesInline:
+      manager:
+        resources:
+          requests:
+            cpu: 10m
+            memory: 128Mi
+          limits:
+            memory: 512Mi
+
+patches:
+  # Never let a prune or an app delete remove the CRDs: that deletes every Instrumentation.
+  - target:
+      kind: CustomResourceDefinition
+      group: apiextensions.k8s.io
+    patch: |-
+      - op: add
+        path: /metadata/annotations/argocd.argoproj.io~1sync-options
+        value: Prune=false,Delete=false
