@@ -83,6 +83,14 @@ datasources:
         basicAuthUser: alloy
         secureJsonData:
           basicAuthPassword: $LGTM_GATEWAY_PASSWORD
+        jsonData:
+          # A log line with a trace ID gets a button that opens the trace in Tempo
+          derivedFields:
+            - name: Trace
+              matcherRegex: '"trace_id":"([0-9a-f]{32})"'
+              datasourceUid: tempo
+              url: $${__value.raw} # $$ = a real $, or Grafana takes it for a variable of its own
+              urlDisplayLabel: Open the trace
 
       - name: Tempo
         uid: tempo
@@ -100,6 +108,11 @@ datasources:
             spanStartTimeShift: -5m
             spanEndTimeShift: 5m
             filterByTraceID: true
+            # Name in Tempo -> label in Loki. Only the namespace: that shows the logs of every
+            # service that worked on the request, not just the clicked one.
+            tags:
+              - key: k8s.namespace.name
+                value: namespace
           tracesToMetrics:
             datasourceUid: mimir
 
