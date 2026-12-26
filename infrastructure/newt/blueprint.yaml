@@ -69,6 +69,17 @@ public-resources:
         port: 80
         method: http
 
+  shopdemo-agent:
+    name: Shop demo (agent)
+    mode: http
+    full-domain: shopdemo-agent.gwynbliedd.com
+    auth:
+      sso-enabled: true
+    targets:
+      - hostname: traefik.kube-system.svc.cluster.local
+        port: 80
+        method: http
+
   # Public on purpose: no `auth` block. Their native clients (Bitwarden apps, extension
   # and CLI; linkwarden's mobile apps and extension) can't get through a Pangolin login.
   # Both apps do their own authentication.

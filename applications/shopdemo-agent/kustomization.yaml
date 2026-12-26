@@ -1,0 +1,63 @@
+# The same shop as applications/shopdemo, but traced by the OpenTelemetry Java agent
+# instead of Beyla, to compare the two in Tempo.
+#
+#   URL  https://shopdemo-agent.gwynbliedd.com   (behind the Pangolin login)
+#
+# The only difference is the annotation below. It makes the OpenTelemetry Operator
+# (infrastructure/opentelemetry-operator) add the agent when a pod starts:
+#
+#   app + agent -> Alloy (alloy-receiver, infrastructure/k8s-monitoring) -> Tempo
+#
+# Beyla notices that these apps send their own traces and leaves them alone.
+#
+# "Break it" works like in applications/shopdemo, with `-n shopdemo-agent`.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: shopdemo-agent
+
+resources:
+  - ../shopdemo
+  - instrumentation.yaml
+
+patches:
+  # The four Java apps. Wave 1: the agent is only added if the Instrumentation object is
+  # there before the pods are.
+  - target:
+      kind: Deployment
+      name: .*-service
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: any
+        annotations:
+          argocd.argoproj.io/sync-wave: "1"
+      spec:
+        template:
+          metadata:
+            annotations:
+              instrumentation.opentelemetry.io/inject-java: "true"
+
+  - target:
+      kind: HTTPRoute
+      name: shopdemo
+    patch: |-
+      - op: replace
+        path: /spec/hostnames
+        value: [shopdemo-agent.gwynbliedd.com]
+      - op: replace
+        path: /metadata/annotations/gethomepage.dev~1name
+        value: Shop demo (agent)
+      - op: replace
+        path: /metadata/annotations/gethomepage.dev~1description
+        value: The same shop, traced by the OpenTelemetry agent
+      - op: replace
+        path: /metadata/annotations/gethomepage.dev~1href
+        value: https://shopdemo-agent.gwynbliedd.com
+
+  # A sealed secret only opens in the namespace it was made for.
+  - target:
+      kind: SealedSecret
+      name: rabbitmq
+    path: rabbitmq-sealed.yaml

@@ -1,0 +1,24 @@
+# What the OpenTelemetry Operator gives the Java agent it adds to the apps.
+apiVersion: opentelemetry.io/v1alpha1
+kind: Instrumentation
+metadata:
+  name: java
+spec:
+  exporter:
+    endpoint: http://k8s-monitoring-alloy-receiver.monitoring.svc.cluster.local:4318
+  # How the trace ID travels to the next service: the `traceparent` header, on HTTP calls
+  # and on RabbitMQ messages.
+  propagators:
+    - tracecontext
+    - baggage
+  sampler:
+    type: parentbased_always_on # keep every trace
+  env:
+    # Traces only. Logs are already collected from the pods' output.
+    - name: OTEL_METRICS_EXPORTER
+      value: none
+    - name: OTEL_LOGS_EXPORTER
+      value: none
+    # The current names for database spans, the same as Beyla's: "SELECT customer_order"
+    - name: OTEL_SEMCONV_STABILITY_OPT_IN
+      value: database

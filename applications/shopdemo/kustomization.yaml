@@ -10,8 +10,9 @@
 #                                                 -> pricing-service -> its database
 #                            -> RabbitMQ -> notification-service -> its database
 #
-# Step 1 (now): nothing here is about tracing. Beyla (infrastructure/k8s-monitoring) sees
-# the requests from the kernel and sends them to Tempo.
+# Nothing here is about tracing: Beyla (infrastructure/k8s-monitoring) sees the requests from
+# the kernel and sends them to Tempo. applications/shopdemo-agent is the same shop, built from
+# this folder, with the OpenTelemetry agent instead: a change here changes both.
 #
 # Break it on purpose with the ConfigMap `chaos-config`. It is not in git, so Argo CD never
 # undoes it. The apps pick it up within about a minute, without a restart. For example a
