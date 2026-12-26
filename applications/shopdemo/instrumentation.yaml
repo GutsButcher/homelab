@@ -19,6 +19,6 @@ spec:
       value: none
     - name: OTEL_LOGS_EXPORTER
       value: none
-    # The current names for database spans, the same as Beyla's: "SELECT customer_order"
+    # The current names for database spans, for example "insert customer_order"
     - name: OTEL_SEMCONV_STABILITY_OPT_IN
       value: database

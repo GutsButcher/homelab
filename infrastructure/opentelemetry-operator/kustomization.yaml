@@ -1,5 +1,5 @@
 # OpenTelemetry Operator: adds the OpenTelemetry agent to apps that ask for it, without
-# changing their image. An app needs two things (example: applications/shopdemo-agent):
+# changing their image. An app needs two things (example: applications/shopdemo):
 #
 #   1. an `Instrumentation` object in its namespace: where to send the traces
 #   2. an annotation on its pods: instrumentation.opentelemetry.io/inject-java: "true"
